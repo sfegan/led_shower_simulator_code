@@ -1,0 +1,76 @@
+#pragma once
+
+#include <cstdint>
+
+// Control of the flasher board. All changes to the control lines should be made
+// through these functions, so that sequences and timing are defined only here.
+//
+// Rows and columns are numbered from 0 to 15.
+
+namespace board {
+
+// Values are the state of the two DAC select lines
+enum class DAC {
+    MAIN  = 0,  // XDAC  : amplitude, multiplied by SCALE
+    SCALE = 1,  // XREF  : full scale of MAIN
+    SPARE = 2,  // Not connected on the board
+    TRIM  = 3   // XTRIM : offset added to MAIN x SCALE
+};
+
+// State of all the control lines
+struct State {
+    int dac_bus;
+    int row;
+    int col;
+    int dac_select;
+    bool dac_write;
+    bool dac_enable;
+    bool trigger;
+    bool spi_clk;
+    bool spi_dout;
+    bool spi_col_enable;
+    bool spi_all_enable;
+};
+
+// Configure all control lines as outputs, in the low (inactive) state, wait
+// for the board to power up and then reset it
+void init();
+
+// Put the board into a known state: outputs off, and all DACs and delays zero
+void reset();
+
+State read_state();
+
+// Busy wait for at least the given time
+void wait_us(uint32_t us);
+
+// Stop charging, then lower the trigger, so that no LED can be lit
+void outputs_off();
+
+// ---- Pixel selection ----
+
+void select_pixel(int row, int col);
+
+// ---- DACs ----
+
+void set_dac_bus(int value);
+void select_dac(DAC dac);
+void set_dac_write(bool on);        // DAC follows the bus while this is on
+void write_dac(DAC dac, int value); // Select DAC and latch value into it
+
+// ---- Charge and trigger ----
+
+void set_dac_enable(bool on);       // Connect VDIST to the selected pixel
+void set_trigger(bool on);
+void pulse_trigger();
+
+// ---- Delay lines ----
+
+void set_spi_clk(bool on);
+void set_spi_dout(bool on);
+void set_spi_col_enable(bool on);
+void set_spi_all_enable(bool on);
+void program_delay(int row, int col, int delay);
+void program_all_delays(int delay);
+
+} // namespace board

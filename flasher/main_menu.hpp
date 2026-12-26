@@ -25,6 +25,7 @@ private:
         MIP_ENGINEERING,
         MIP_DC_RAMP,
         MIP_SPI_TEST,
+        MIP_RESET_BOARD,
         MIP_SAVE,
         MIP_REBOOT,
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST

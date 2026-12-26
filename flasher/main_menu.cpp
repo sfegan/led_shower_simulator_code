@@ -1,3 +1,4 @@
+#include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
 #include "main_menu.hpp"
@@ -27,6 +28,7 @@ std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
     menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
     menu_items.at(MIP_DC_RAMP)     = {"r       : Ramp menu", 0, ""};
     menu_items.at(MIP_SPI_TEST)    = {"s       : SPI test menu", 0, ""};
+    menu_items.at(MIP_RESET_BOARD) = {"i       : Reinitialise board (outputs off, zero DACs and delays)", 0, ""};
     menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings to flash", 0, ""};
     return menu_items;
 }
@@ -69,6 +71,15 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
         {
             SPItestMenu menu;
             menu.event_loop();
+            this->redraw();
+        }
+        break;
+    case 'I':
+    case 'i':
+        {
+            board::reset();
+            PopupMenu popup("Board reinitialised", 2, true, this, "Reinitialise");
+            popup.event_loop();
             this->redraw();
         }
         break;
@@ -123,8 +134,7 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
 void MainMenu::prepare_for_flash_write()
 {
     // Make sure that no LED is charging or lit while the CPU is stalled
-    gpio_put(DAC_EN_PIN, 0);
-    gpio_put(TRIG_PIN, 0);
+    board::outputs_off();
 }
 
 bool MainMenu::is_core1_running()

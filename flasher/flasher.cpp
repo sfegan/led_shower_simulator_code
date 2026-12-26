@@ -9,6 +9,7 @@
 #include <hardware/adc.h>
 
 #include "flasher.hpp"
+#include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
 #include "main_menu.hpp"
@@ -29,22 +30,7 @@ int main()
     adc_set_temp_sensor_enabled(true);
     adc_select_input(4);
 
-    uint32_t pin_mask =
-        (0xFFU << VDAC_BASE_PIN)
-        | (0xFU << ROW_A_BASE_PIN)
-        | (0xFU << COL_A_BASE_PIN)
-        | (0x1U << DAC_EN_PIN)
-        | (0x1U << TRIG_PIN)
-        | (0x1U << SPI_CLK_PIN)
-        | (0x1U << SPI_DOUT_PIN)
-        | (0x1U << SPI_COL_EN_PIN)
-        | (0x1U << SPI_ALL_EN_PIN)
-        | (0x1U << DAC_WR_PIN)
-        | (0x3U << DAC_SEL_BASE_PIN);
-
-    gpio_init_mask(pin_mask);
-    gpio_clr_mask(pin_mask);
-    gpio_set_dir_out_masked(pin_mask);
+    board::init();
 
     stdio_init_all();
 

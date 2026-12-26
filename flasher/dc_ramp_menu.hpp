@@ -55,7 +55,6 @@ private:
     void set_phase_value(bool draw = true);
     void set_time_value(bool draw = true);
     void set_vdac_value(bool draw = true);
-    void delay();
     void configure_ramp();
     void unconfigure_ramp();
     void stop_ramp(bool draw = true);

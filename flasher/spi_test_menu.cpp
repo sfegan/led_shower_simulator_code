@@ -1,3 +1,4 @@
+#include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
 #include "input_menu.hpp"
@@ -15,47 +16,9 @@ SPItestMenu::SPItestMenu() :
 
 void SPItestMenu::sync_values()
 {
-    unsigned all_gpio = gpio_get_all();
-    vdac_    = (all_gpio >> VDAC_BASE_PIN)  & 0x0000FF;
-    ar_      = (all_gpio >> ROW_A_BASE_PIN) & 0x00000F;
-    ac_      = (all_gpio >> COL_A_BASE_PIN) & 0x00000F;
-}
-
-void SPItestMenu::delay()
-{
-    sleep_us(1);
-}
-
-void SPItestMenu::program_delay()
-{
-    mask_ = 128;
-    int i;
-    gpio_put(SPI_CLK_PIN, 1);
-    gpio_put(SPI_COL_EN_PIN, 1);
-    gpio_put_masked((0x00000F << ROW_A_BASE_PIN)|(0x00000F << COL_A_BASE_PIN),
-                        (ar_ << ROW_A_BASE_PIN)|(ac_ << COL_A_BASE_PIN));
-    delay();
-    for(i = 7; i >= 0; i -= 1) {
-        gpio_put(SPI_DOUT_PIN, delay_ & mask_ ? 1 : 0);
-        gpio_put(SPI_CLK_PIN, 0);
-        delay();
-        gpio_put(SPI_CLK_PIN, 1);
-        delay();
-        mask_ = mask_ >> 1;
-    }
-    gpio_put(SPI_COL_EN_PIN, 0);
-    gpio_put_masked((0x00000F << ROW_A_BASE_PIN)|(0x00000F << COL_A_BASE_PIN),
-                        (0 << ROW_A_BASE_PIN)|(0 << COL_A_BASE_PIN));
-    delay();
-    gpio_put(SPI_DOUT_PIN, 0);
-    gpio_put(SPI_CLK_PIN, 0);
-}
-
-void SPItestMenu::send_trigger()
-{
-    gpio_put(TRIG_PIN, 1);
-    delay();
-    gpio_put(TRIG_PIN, 0);
+    auto state = board::read_state();
+    ar_ = state.row;
+    ac_ = state.col;
 }
 
 void SPItestMenu::set_rc_value(bool draw) 
@@ -137,14 +100,14 @@ bool SPItestMenu::process_key_press(int key, int key_count, int& return_code,
         case 'P':
             enable_ = true;
             set_enable_value();
-            program_delay();
+            board::program_delay(ar_, ac_, delay_);
             enable_ = false;
             set_enable_value();
             break;
         case 'T':
             trigger_ = true;
             set_trigger_value();
-            send_trigger();
+            board::pulse_trigger();
             trigger_ = false;
             set_trigger_value();
             break;
@@ -178,7 +141,7 @@ bool SPItestMenu::process_timer(bool controller_is_connected, int& return_code, 
         if (time_ >= 10){
             trigger_ = true;
             set_trigger_value();
-            send_trigger();
+            board::pulse_trigger();
             trigger_ = false;
             set_trigger_value();
             time_ = 0;

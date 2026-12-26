@@ -1,5 +1,6 @@
 #include <cmath>
 
+#include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
 #include "input_menu.hpp"
@@ -10,6 +11,7 @@ namespace {
 
     constexpr float MIN_RAMP_TIME = 0.1f;  // Seconds
     constexpr float MAX_RAMP_TIME = 1000.0f;
+    constexpr uint32_t DAC_SETTLE_US = 10;
 }
 
 DCRampMenu::DCRampMenu() : 
@@ -20,10 +22,10 @@ DCRampMenu::DCRampMenu() :
 
 void DCRampMenu::sync_values()
 {
-    unsigned all_gpio = gpio_get_all();
-    vdac_ = (all_gpio >> VDAC_BASE_PIN)  & 0x0000FF;
-    ar_   = (all_gpio >> ROW_A_BASE_PIN) & 0x00000F;
-    ac_   = (all_gpio >> COL_A_BASE_PIN) & 0x00000F;
+    auto state = board::read_state();
+    vdac_ = state.dac_bus;
+    ar_   = state.row;
+    ac_   = state.col;
     set_scale_value(false);
     set_offset_value(false);
     set_ramp_up_time_value(false);
@@ -97,54 +99,36 @@ void DCRampMenu::set_vdac_value(bool draw)
     if(draw)draw_item_value(MIP_VDAC);
 }
 
-void DCRampMenu::delay()
-{
-    sleep_us(1);
-}
-
 void DCRampMenu::configure_ramp()
 {
-    gpio_put(DAC_EN_PIN, 0);
-    gpio_put(DAC_WR_PIN, 0);
-    delay();
+    board::outputs_off();
+    board::wait_us(1);
 
-    gpio_put_masked(0x000003 << DAC_SEL_BASE_PIN, 1 << DAC_SEL_BASE_PIN);
-    gpio_put_masked(0x0000FF << VDAC_BASE_PIN, scale_ << VDAC_BASE_PIN);
-    delay();
-    gpio_put(DAC_WR_PIN, 1);
-    delay();
-    gpio_put(DAC_WR_PIN, 0);
-    delay();
+    board::write_dac(board::DAC::MAIN, 0);
+    board::write_dac(board::DAC::SCALE, scale_);
+    board::write_dac(board::DAC::TRIM, offset_);
 
-    gpio_put_masked(0x000003 << DAC_SEL_BASE_PIN, 3 << DAC_SEL_BASE_PIN);
-    gpio_put_masked(0x0000FF << VDAC_BASE_PIN, offset_ << VDAC_BASE_PIN);
-    delay();
-    gpio_put(DAC_WR_PIN, 1);
-    delay();
-    gpio_put(DAC_WR_PIN, 0);
-    delay();
+    board::select_dac(board::DAC::MAIN);
+    board::set_dac_bus(0);
+    board::select_pixel(ar_, ac_);
+    board::set_dac_write(true); // Leave on so that the DAC follows the ramp
 
-    gpio_put_masked(0x000003 << DAC_SEL_BASE_PIN, 0 << DAC_SEL_BASE_PIN);
-    gpio_put_masked(0x0000FF << VDAC_BASE_PIN, 0 << VDAC_BASE_PIN);
-    delay();
-    gpio_put_masked(0x00000F << ROW_A_BASE_PIN, ar_ << ROW_A_BASE_PIN);
-    gpio_put_masked(0x00000F << COL_A_BASE_PIN, ac_ << COL_A_BASE_PIN);
-    delay();
-    gpio_put(DAC_EN_PIN, 1);
-    gpio_put(DAC_WR_PIN, 1);
-    gpio_put(TRIG_PIN, 1);
+    // The trigger must be on before the pixel is connected, otherwise it would
+    // charge up and then flash. Allow time for the DACs to settle also.
+    board::set_trigger(true);
+    board::wait_us(DAC_SETTLE_US);
+    board::set_dac_enable(true);
 }
 
 void DCRampMenu::unconfigure_ramp()
 {
-    gpio_put(DAC_EN_PIN, 0);
-    gpio_put(DAC_WR_PIN, 0);
-    delay();
-    gpio_put_masked(0x0000FF << VDAC_BASE_PIN, 0 << VDAC_BASE_PIN);
-    gpio_put_masked(0x00000F << ROW_A_BASE_PIN, 0 << ROW_A_BASE_PIN);
-    gpio_put_masked(0x00000F << COL_A_BASE_PIN, 0 << COL_A_BASE_PIN);
-    delay();
-    gpio_put(TRIG_PIN, 0);
+    // Disconnect the pixel first, leaving the trigger on so that it discharges
+    board::set_dac_enable(false);
+    board::set_dac_write(false);
+    board::wait_us(1);
+    board::write_dac(board::DAC::MAIN, 0);
+    board::select_pixel(0, 0);
+    board::set_trigger(false);
 }
 
 void DCRampMenu::stop_ramp(bool draw)
@@ -305,7 +289,7 @@ bool DCRampMenu::process_timer(bool controller_is_connected, int& return_code, a
             phase_ = 1;
             set_phase_value();
             vdac_ = (255 / (ramp_up_time_*100)) * time_;
-            gpio_put_masked(0x0000FF << VDAC_BASE_PIN, vdac_ << VDAC_BASE_PIN);
+            board::set_dac_bus(vdac_);
             set_vdac_value();
         }
 
@@ -313,7 +297,7 @@ bool DCRampMenu::process_timer(bool controller_is_connected, int& return_code, a
             phase_ = 2;
             set_phase_value();
             vdac_ = 255;
-            gpio_put_masked(0x0000FF << VDAC_BASE_PIN, vdac_ << VDAC_BASE_PIN);
+            board::set_dac_bus(vdac_);
             set_vdac_value();
         }
 
@@ -321,12 +305,11 @@ bool DCRampMenu::process_timer(bool controller_is_connected, int& return_code, a
             phase_ = 3;
             set_phase_value();
             vdac_ = (-255 / (ramp_down_time_*100)) * (time_ - (ramp_up_time_*100 + ramp_hold_time_*100)) + 255;
-            gpio_put_masked(0x0000FF << VDAC_BASE_PIN, vdac_ << VDAC_BASE_PIN);
+            board::set_dac_bus(vdac_);
             set_vdac_value();
         }
 
         if (time_ > ramp_up_time_*100 + ramp_hold_time_*100 + ramp_down_time_*100){
-            gpio_put_masked(0x0000FF << VDAC_BASE_PIN, 0);
             stop_ramp();
         }
     }

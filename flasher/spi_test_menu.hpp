@@ -31,9 +31,6 @@ private:
     std::vector<MenuItem> make_menu_items();
 
     void sync_values();
-    void delay();
-    void program_delay();
-    void send_trigger();
     void set_rc_value(bool draw = true);
     void set_delay_value(bool draw = true);
     void set_enable_value(bool draw = true);
@@ -41,8 +38,6 @@ private:
     void set_enable_auto_trigger_value(bool draw = true);
 
     int delay_ = 0;
-    int mask_ = 0;
-    int vdac_ = 0;
     int ac_ = 0;
     int ar_ = 0;
     float time_ = 0;
