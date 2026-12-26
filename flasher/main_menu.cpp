@@ -49,7 +49,7 @@ MainMenu::MainMenu():
         {'f', "Single channel fixed level", &dc_level_menu_},
         {'r', "Single channel ramp", &dc_ramp_menu_}}),
     pulsed_menu_("Pulsed mode", {
-        {'s', "Single LED events", &single_led_menu_}})
+        {'1', "Single LED events", &single_led_menu_}})
 {
     timer_interval_us_ = 1000000; // 1Hz
     add_saved_state_supplier(&configuration_menu_);

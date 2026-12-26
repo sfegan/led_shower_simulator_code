@@ -139,7 +139,7 @@ The menus are arranged as follows:
   * Single channel fixed level (`f`)
   * Single channel ramp (`r`)
 * Pulsed mode (`p`)
-  * Single LED events (`s`)
+  * Single LED events (`1`)
 
 The settings, calibration and test menus open only with **capital letters**, to
 avoid opening them by accident.
