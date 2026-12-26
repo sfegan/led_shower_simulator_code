@@ -58,11 +58,27 @@ void select_dac(DAC dac);
 void set_dac_write(bool on);        // DAC follows the bus while this is on
 void write_dac(DAC dac, int value); // Select DAC and latch value into it
 
+// Voltages of the DAC chain:
+//   VDIST = DAC_REFERENCE x (SCALE/256 x MAIN/256 + TRIM/256)
+// The board stops following this formula at about MAX_LINEAR_VDIST
+constexpr float DAC_REFERENCE    = 10.0f;
+constexpr float MAX_LINEAR_VDIST = 11.5f;
+
+constexpr float main_dac_step(int scale) { return DAC_REFERENCE*scale/65536.0f; }
+constexpr float calculate_vdist(int main, int scale, int trim) {
+    return main*main_dac_step(scale) + DAC_REFERENCE*trim/256.0f;
+}
+
 // ---- Charge and trigger ----
 
 void set_dac_enable(bool on);       // Connect VDIST to the selected pixel
 void set_trigger(bool on);
 void pulse_trigger();
+
+// Light the LED of the selected pixel continuously, using the present DAC
+// values, by holding the trigger on while connecting the pixel
+void start_dc();
+void stop_dc();
 
 // ---- Delay lines ----
 

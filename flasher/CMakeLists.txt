@@ -4,7 +4,7 @@ pico_generate_pio_header(flasher ${CMAKE_CURRENT_LIST_DIR}/set_charges.pio)
 
 target_sources(flasher PRIVATE flasher.cpp board.cpp
         engineering_menu.cpp event_generators.cpp event_dispatcher.cpp 
-        keypress_menu.cpp main_menu.cpp dc_ramp_menu.cpp spi_test_menu.cpp)
+        keypress_menu.cpp main_menu.cpp dc_calibration_menu.cpp dc_ramp_menu.cpp spi_test_menu.cpp)
 
 # pull in common dependencies
 target_link_libraries(flasher PRIVATE

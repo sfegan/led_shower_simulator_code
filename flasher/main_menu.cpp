@@ -3,10 +3,8 @@
 #include "menu.hpp"
 #include "main_menu.hpp"
 #include "keypress_menu.hpp"
-#include "engineering_menu.hpp"
 #include "event_dispatcher.hpp"
 #include "popup_menu.hpp"
-#include "spi_test_menu.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -24,20 +22,28 @@ namespace {
 
 std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
-    menu_items.at(MIP_ENGINEERING) = {"e       : Engineering menu", 0, ""};
-    menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
-    menu_items.at(MIP_DC_RAMP)     = {"r       : Ramp menu", 0, ""};
-    menu_items.at(MIP_SPI_TEST)    = {"s       : SPI test menu", 0, ""};
+    menu_items.at(MIP_BOARD_TEST)  = {"b       : Board calibration and test menu", 0, ""};
+    menu_items.at(MIP_DC_STAR)     = {"d       : DC star mode menu", 0, ""};
+    menu_items.at(MIP_PULSED)      = {"p       : Pulsed mode menu", 0, ""};
     menu_items.at(MIP_RESET_BOARD) = {"i       : Reinitialise board (outputs off, zero DACs and delays)", 0, ""};
     menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings to flash", 0, ""};
+    menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
     return menu_items;
 }
 
 MainMenu::MainMenu():
     SimpleItemValueMenu(make_menu_items(), std::string("LLR flasher : Main menu (Build ")+BuildDate::latest_build_date+")"),
-    SavedStateManager(APPLICATION_ID)
+    SavedStateManager(APPLICATION_ID),
+    board_test_menu_("Board calibration and test", {
+        {'e', "Engineering menu", &engineering_menu_},
+        {'s', "SPI test menu", &spi_test_menu_},
+        {'d', "DC star mode calibration", &dc_calibration_menu_}}),
+    dc_star_menu_("DC star mode", {
+        {'r', "Single channel ramp", &dc_ramp_menu_}}),
+    pulsed_menu_("Pulsed mode", {})
 {
     timer_interval_us_ = 1000000; // 1Hz
+    add_saved_state_supplier(&dc_calibration_menu_);
     add_saved_state_supplier(&dc_ramp_menu_);
     load_state(); // Menus keep their default values if there is nothing to load
 }
@@ -51,28 +57,20 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
 {
     switch(key) {
-    case 'E': 
-    case 'e': 
-        {
-            EngineeringMenu menu;
-            menu.event_loop();
-            this->redraw();
-        }
+    case 'B':
+    case 'b':
+        board_test_menu_.event_loop();
+        this->redraw();
         break;
-    case 'R': 
-    case 'r': 
-        {
-            dc_ramp_menu_.event_loop();
-            this->redraw();
-        }
+    case 'D':
+    case 'd':
+        dc_star_menu_.event_loop();
+        this->redraw();
         break;
-    case 'S': 
-    case 's': 
-        {
-            SPItestMenu menu;
-            menu.event_loop();
-            this->redraw();
-        }
+    case 'P':
+    case 'p':
+        pulsed_menu_.event_loop();
+        this->redraw();
         break;
     case 'I':
     case 'i':

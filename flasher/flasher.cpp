@@ -36,8 +36,9 @@ int main()
 
     // EventDispatcher::instance().start_dispatcher();
 
-    MainMenu menu;
+    static MainMenu menu; // Static as it is large compared to the 2kB stack
     // SingleLEDEventGenerator menu;
     // EventDispatcher::instance().register_event_generator(&menu);
     menu.event_loop();
+    return 0;
 }

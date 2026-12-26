@@ -2,9 +2,13 @@
 
 #include <vector>
 
+#include "dc_calibration_menu.hpp"
 #include "dc_ramp_menu.hpp"
+#include "engineering_menu.hpp"
 #include "menu.hpp"
 #include "saved_state.hpp"
+#include "spi_test_menu.hpp"
+#include "sub_menu.hpp"
 
 class MainMenu: public SimpleItemValueMenu, public SavedStateManager {
 public:
@@ -22,9 +26,9 @@ protected:
 
 private:
     enum MenuItemPositions {
-        MIP_ENGINEERING,
-        MIP_DC_RAMP,
-        MIP_SPI_TEST,
+        MIP_BOARD_TEST,
+        MIP_DC_STAR,
+        MIP_PULSED,
         MIP_RESET_BOARD,
         MIP_SAVE,
         MIP_REBOOT,
@@ -33,5 +37,16 @@ private:
 
     static std::vector<MenuItem> make_menu_items();
 
+    // Board calibration and test
+    EngineeringMenu engineering_menu_;
+    SPItestMenu spi_test_menu_;
+    DCCalibrationMenu dc_calibration_menu_;
+    SubMenu board_test_menu_;
+
+    // DC star mode
     DCRampMenu dc_ramp_menu_;
+    SubMenu dc_star_menu_;
+
+    // Pulsed mode
+    SubMenu pulsed_menu_;
 };

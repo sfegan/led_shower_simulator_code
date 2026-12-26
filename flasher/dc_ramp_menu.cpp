@@ -11,11 +11,10 @@ namespace {
 
     constexpr float MIN_RAMP_TIME = 0.1f;  // Seconds
     constexpr float MAX_RAMP_TIME = 1000.0f;
-    constexpr uint32_t DAC_SETTLE_US = 10;
 }
 
 DCRampMenu::DCRampMenu() : 
-    SimpleItemValueMenu(make_menu_items(), "DC Ramp menu") 
+    SimpleItemValueMenu(make_menu_items(), "Single channel ramp") 
 {
     sync_values();
 }
@@ -113,22 +112,15 @@ void DCRampMenu::configure_ramp()
     board::select_pixel(ar_, ac_);
     board::set_dac_write(true); // Leave on so that the DAC follows the ramp
 
-    // The trigger must be on before the pixel is connected, otherwise it would
-    // charge up and then flash. Allow time for the DACs to settle also.
-    board::set_trigger(true);
-    board::wait_us(DAC_SETTLE_US);
-    board::set_dac_enable(true);
+    board::start_dc();
 }
 
 void DCRampMenu::unconfigure_ramp()
 {
-    // Disconnect the pixel first, leaving the trigger on so that it discharges
-    board::set_dac_enable(false);
+    board::stop_dc();
     board::set_dac_write(false);
-    board::wait_us(1);
     board::write_dac(board::DAC::MAIN, 0);
     board::select_pixel(0, 0);
-    board::set_trigger(false);
 }
 
 void DCRampMenu::stop_ramp(bool draw)

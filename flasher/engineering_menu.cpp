@@ -18,6 +18,12 @@ EngineeringMenu::EngineeringMenu() :
     sync_values();
 }
 
+bool EngineeringMenu::event_loop_starting(int& return_code)
+{
+    sync_values();
+    return true;
+}
+
 void EngineeringMenu::sync_values()
 {
     auto state = board::read_state();

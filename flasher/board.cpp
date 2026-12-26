@@ -29,6 +29,9 @@ namespace {
     // discharged fully (time constant 15ns) only while the trigger is high.
     constexpr uint32_t TRIGGER_US = 1;
 
+    // Time for VDIST to settle after the DACs change
+    constexpr uint32_t DAC_SETTLE_US = 10;
+
     // Maximum time for the DS1124 to be ready after power is applied
     constexpr uint32_t POWER_UP_MS = 100;
 
@@ -149,6 +152,23 @@ void board::pulse_trigger()
 {
     set_trigger(true);
     wait_us(TRIGGER_US);
+    set_trigger(false);
+}
+
+void board::start_dc()
+{
+    // The trigger must be on before the pixel is connected, otherwise it would
+    // charge up and then flash
+    set_trigger(true);
+    wait_us(DAC_SETTLE_US);
+    set_dac_enable(true);
+}
+
+void board::stop_dc()
+{
+    // Disconnect the pixel first, leaving the trigger on so that it discharges
+    set_dac_enable(false);
+    wait_us(SETTLE_US);
     set_trigger(false);
 }
 

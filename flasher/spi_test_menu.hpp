@@ -11,6 +11,7 @@ class SPItestMenu: public SimpleItemValueMenu {
 public:
     SPItestMenu();
     virtual ~SPItestMenu() { }
+    bool event_loop_starting(int& return_code) final;
     bool controller_connected(int& return_code) final;
     bool controller_disconnected(int& return_code) final;
     bool process_key_press(int key, int key_count, int& return_code,

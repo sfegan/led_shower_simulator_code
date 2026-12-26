@@ -14,11 +14,21 @@ SPItestMenu::SPItestMenu() :
     sync_values();
 }
 
+bool SPItestMenu::event_loop_starting(int& return_code)
+{
+    enable_auto_trigger_ = false;
+    sync_values();
+    return true;
+}
+
 void SPItestMenu::sync_values()
 {
     auto state = board::read_state();
     ar_ = state.row;
     ac_ = state.col;
+    set_rc_value(false);
+    set_delay_value(false);
+    set_enable_auto_trigger_value(false);
 }
 
 void SPItestMenu::set_rc_value(bool draw) 
