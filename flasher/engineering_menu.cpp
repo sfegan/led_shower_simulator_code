@@ -60,29 +60,25 @@ void EngineeringMenu::set_rc_value(bool draw)
 
 void EngineeringMenu::set_dac_e_value(bool draw) 
 { 
-    menu_items_[MIP_DAC_EN].value = dac_e_ ? ">ON<" : "off";
-    menu_items_[MIP_DAC_EN].value_style = dac_e_ ? ANSI_INVERT : ""; 
+    menu_items_[MIP_DAC_EN].set_onoff(dac_e_);
     if(draw)draw_item_value(MIP_DAC_EN);
 }
 
 void EngineeringMenu::set_trig_value(bool draw) 
 { 
-    menu_items_[MIP_TOGGLE_TRIG].value = trig_ ? ">ON<" : "off"; 
-    menu_items_[MIP_TOGGLE_TRIG].value_style = trig_ ? ANSI_INVERT : "";
+    menu_items_[MIP_TOGGLE_TRIG].set_onoff(trig_);
     if(draw)draw_item_value(MIP_TOGGLE_TRIG); 
 }
 
 void EngineeringMenu::set_led_value(bool draw) 
 { 
-    menu_items_[MIP_LED].value = led_int_ ? ">ON<" : "off"; 
-    menu_items_[MIP_LED].value_style = gpio_get(PICO_DEFAULT_LED_PIN) ? ANSI_INVERT : "";
+    menu_items_[MIP_LED].set_onoff(led_int_);
     if(draw)draw_item_value(MIP_LED); 
 }
 
 void EngineeringMenu::set_dac_wr_value(bool draw) 
 { 
-    menu_items_[MIP_DAC_WR].value = dac_wr_ ? ">ON<" : "off"; 
-    menu_items_[MIP_DAC_WR].value_style = dac_wr_ ? ANSI_INVERT : "";
+    menu_items_[MIP_DAC_WR].set_onoff(dac_wr_);
     if(draw)draw_item_value(MIP_DAC_WR); 
 }
 
@@ -95,29 +91,25 @@ void EngineeringMenu::set_dac_sel_value(bool draw)
 
 void EngineeringMenu::set_spi_clk_value(bool draw) 
 { 
-    menu_items_[MIP_SPI_CLK].value = spi_clk_ ? ">ON<" : "off"; 
-    menu_items_[MIP_SPI_CLK].value_style = spi_clk_ ? ANSI_INVERT : "";
+    menu_items_[MIP_SPI_CLK].set_onoff(spi_clk_);
     if(draw)draw_item_value(MIP_SPI_CLK); 
 }
 
 void EngineeringMenu::set_spi_dout_value(bool draw) 
 { 
-    menu_items_[MIP_SPI_DOUT].value = spi_dout_ ? ">ON<" : "off"; 
-    menu_items_[MIP_SPI_DOUT].value_style = spi_dout_ ? ANSI_INVERT : "";
+    menu_items_[MIP_SPI_DOUT].set_onoff(spi_dout_);
     if(draw)draw_item_value(MIP_SPI_DOUT); 
 }
 
 void EngineeringMenu::set_spi_col_en_value(bool draw) 
 { 
-    menu_items_[MIP_SPI_COL_EN].value = spi_col_en_ ? ">ON<" : "off"; 
-    menu_items_[MIP_SPI_COL_EN].value_style = spi_col_en_ ? ANSI_INVERT : "";
+    menu_items_[MIP_SPI_COL_EN].set_onoff(spi_col_en_);
     if(draw)draw_item_value(MIP_SPI_COL_EN); 
 }
 
 void EngineeringMenu::set_spi_all_en_value(bool draw) 
 { 
-    menu_items_[MIP_SPI_ALL_EN].value = spi_all_en_ ? ">ON<" : "off"; 
-    menu_items_[MIP_SPI_ALL_EN].value_style = spi_all_en_ ? ANSI_INVERT : "";
+    menu_items_[MIP_SPI_ALL_EN].set_onoff(spi_all_en_);
     if(draw)draw_item_value(MIP_SPI_ALL_EN); 
 }
 

@@ -20,10 +20,17 @@ public:
     bool process_timer(bool controller_is_connected, int& return_code,
         absolute_time_t& next_timer) override;
     const std::string& get_value() const { return value_; }
+    void set_value(const std::string& value);
     void cancelled();
 
     static bool input_value_in_range(int& value, int value_min, int value_max,
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size = 0);
+    static bool input_value_in_range(float& value, float value_min, float value_max,
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
+
+    // Convert string to number, returning false if it isn't one, e.g. "-" or "."
+    static bool parse_value(const std::string& s, int& value);
+    static bool parse_value(const std::string& s, float& value);
         
 private:
     void draw_value();
@@ -61,6 +68,7 @@ public:
     bool process_timer(bool controller_is_connected, int& return_code,
         absolute_time_t& next_timer) override;
     const std::string& get_value() const;
+    void set_value(const std::string& value);
     void cancelled();
     int row() override;
     int col() override;

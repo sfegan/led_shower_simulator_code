@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include "build_date.hpp"
 #include "menu.hpp"
 #include "input_menu.hpp"
@@ -5,6 +7,9 @@
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
+
+    constexpr float MIN_RAMP_TIME = 0.1f;  // Seconds
+    constexpr float MAX_RAMP_TIME = 1000.0f;
 }
 
 DCRampMenu::DCRampMenu() : 
@@ -20,6 +25,14 @@ void DCRampMenu::sync_values()
     ar_   = (all_gpio >> ROW_A_BASE_PIN) & 0x00000F;
     ac_   = (all_gpio >> COL_A_BASE_PIN) & 0x00000F;
     set_scale_value(false);
+    set_offset_value(false);
+    set_ramp_up_time_value(false);
+    set_ramp_hold_time_value(false);
+    set_ramp_down_time_value(false);
+    set_enable_ramp_value(false);
+    set_phase_value(false);
+    set_time_value(false);
+    set_vdac_value(false);
     set_rc_value(false);
 }
 
@@ -61,8 +74,7 @@ void DCRampMenu::set_ramp_down_time_value(bool draw)
 
 void DCRampMenu::set_enable_ramp_value(bool draw) 
 { 
-    menu_items_[MIP_ENABLE_RAMP].value = enable_ramp_ ? ">ENABLE<" : "disable"; 
-    menu_items_[MIP_ENABLE_RAMP].value_style = enable_ramp_ ? ANSI_INVERT : "";
+    menu_items_[MIP_ENABLE_RAMP].set_onoff(enable_ramp_, ">ENABLE<", "disable");
     if(draw)draw_item_value(MIP_ENABLE_RAMP);
 }
 
@@ -135,6 +147,19 @@ void DCRampMenu::unconfigure_ramp()
     gpio_put(TRIG_PIN, 0);
 }
 
+void DCRampMenu::stop_ramp(bool draw)
+{
+    enable_ramp_ = false;
+    phase_ = 0;
+    time_ = 0;
+    vdac_ = 0;
+    unconfigure_ramp();
+    set_enable_ramp_value(draw);
+    set_phase_value(draw);
+    set_time_value(draw);
+    set_vdac_value(draw);
+}
+
 std::vector<SimpleItemValueMenu::MenuItem> DCRampMenu::make_menu_items() 
 {
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
@@ -151,6 +176,20 @@ std::vector<SimpleItemValueMenu::MenuItem> DCRampMenu::make_menu_items()
     menu_items.at(MIP_ENABLE_RAMP) = {"E       : Enable / disable ramp", 8, "disable"};
     menu_items.at(MIP_EXIT)        = {"Q       : Exit menu", 0, ""};
     return menu_items;
+}
+
+bool DCRampMenu::event_loop_starting(int& return_code)
+{
+    sync_values();
+    return true;
+}
+
+void DCRampMenu::event_loop_finishing(int& return_code)
+{
+    // Reached with the ramp running if the user reboots from this menu
+    if(enable_ramp_) {
+        stop_ramp(false);
+    }
 }
 
 bool DCRampMenu::controller_connected(int& return_code)
@@ -171,21 +210,10 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
     if(enable_ramp_ == true) {
         switch(key) {
             case 'E':
-                phase_ = 0;
-                time_ = 0;
-                vdac_ = 0;
-                set_phase_value();
-                set_time_value();
-                set_vdac_value();
-                enable_ramp_ = false;
-                set_enable_ramp_value();
-                unconfigure_ramp();
+                stop_ramp();
                 break;
             case 'Q':
-                phase_ = 0;
-                time_ = 0;
-                vdac_ = 0;
-                unconfigure_ramp();
+                stop_ramp(false);
                 return_code = 0;
                 return false;
             default:
@@ -210,22 +238,9 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
             break;
         case 'S':
         case 's':
-        {
-            SimpleItemValueRowAndColumnGetter rc_getter(this, MIP_SCALE_DAC);
-            InplaceInputMenu input(rc_getter, 3, VI_NATURAL, true, this);
-            if(input.event_loop()==1 and input.get_value().size()!=0) {
-                int val = std::stoi(input.get_value());
-                if(val>=0 and val<=255) {
-                    scale_ = val;
-                } else {
-                    input.cancelled();
-                }
-            } else {
-                input.cancelled();
-            }
-            set_scale_value(true);
-        }
-        break;
+            InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, MIP_SCALE_DAC);
+            set_scale_value();
+            break;
         case '-':
             decrease_value_in_range(offset_, 0, (key_count >= 15 ? 5 : 1), key_count==1);
             set_offset_value();
@@ -236,79 +251,23 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
             break;
         case 'O':
         case 'o':
-        {
-            SimpleItemValueRowAndColumnGetter rc_getter(this, MIP_TRIM_DAC);
-            InplaceInputMenu input(rc_getter, 3, VI_NATURAL, true, this);
-            if(input.event_loop()==1 and input.get_value().size()!=0) {
-                int val = std::stoi(input.get_value());
-                if(val>=0 and val<=255) {
-                    offset_ = val;
-                } else {
-                    beep();
-                    input.cancelled();
-                }
-            } else {
-                input.cancelled();
-            }
-            set_offset_value(true);
-        }
-        break;
+            InplaceInputMenu::input_value_in_range(offset_, 0, 255, this, MIP_TRIM_DAC);
+            set_offset_value();
+            break;
         case 'U':
         case 'u':
-            {
-            SimpleItemValueRowAndColumnGetter rc_getter(this, MIP_RAMP_UP);
-                InplaceInputMenu input(rc_getter, 5, VI_POSITIVE_FLOAT, true, this);
-                if(input.event_loop()==1 and input.get_value().size()!=0) {
-                    float val = std::stof(input.get_value());
-                    if(val>=0.1 and val<=1000) {
-                        ramp_up_time_ = val;
-                    } else {
-                        beep();
-                        input.cancelled();
-                    }
-                } else {
-                    input.cancelled();
-                }
-                set_ramp_up_time_value(true);
-            }
+            InplaceInputMenu::input_value_in_range(ramp_up_time_, MIN_RAMP_TIME, MAX_RAMP_TIME, this, MIP_RAMP_UP, 5);
+            set_ramp_up_time_value();
             break;
         case 'H':
         case 'h':
-            {
-            SimpleItemValueRowAndColumnGetter rc_getter(this, MIP_RAMP_HOLD);
-                InplaceInputMenu input(rc_getter, 5, VI_POSITIVE_FLOAT, true, this);
-                if(input.event_loop()==1 and input.get_value().size()!=0) {
-                    float val = std::stof(input.get_value());
-                    if(val>=0 and val<=1000) {
-                        ramp_hold_time_ = val;
-                    } else {
-                        beep();
-                        input.cancelled();
-                    }
-                } else {
-                    input.cancelled();
-                }
-                set_ramp_hold_time_value(true);
-            }
+            InplaceInputMenu::input_value_in_range(ramp_hold_time_, 0.0f, MAX_RAMP_TIME, this, MIP_RAMP_HOLD, 5);
+            set_ramp_hold_time_value();
             break;
         case 'D':
         case 'd':
-            {
-            SimpleItemValueRowAndColumnGetter rc_getter(this, MIP_RAMP_DOWN);
-                InplaceInputMenu input(rc_getter, 5, VI_POSITIVE_FLOAT, true, this);
-                if(input.event_loop()==1 and input.get_value().size()!=0) {
-                    float val = std::stof(input.get_value());
-                    if(val>=0.1 and val<=1000) {
-                        ramp_down_time_ = val;
-                    } else {
-                        beep();
-                        input.cancelled();
-                    }
-                } else {
-                    input.cancelled();
-                }
-                set_ramp_down_time_value(true);
-            }
+            InplaceInputMenu::input_value_in_range(ramp_down_time_, MIN_RAMP_TIME, MAX_RAMP_TIME, this, MIP_RAMP_DOWN, 5);
+            set_ramp_down_time_value();
             break;
         case 'E':
             configure_ramp();
@@ -367,17 +326,46 @@ bool DCRampMenu::process_timer(bool controller_is_connected, int& return_code, a
         }
 
         if (time_ > ramp_up_time_*100 + ramp_hold_time_*100 + ramp_down_time_*100){
-            enable_ramp_ = false;
-            phase_ = 0;
-            time_ = 0;
-            vdac_ = 0;
-            gpio_put_masked(0x0000FF << VDAC_BASE_PIN, vdac_ << VDAC_BASE_PIN);
-            set_enable_ramp_value();
-            set_phase_value();
-            set_time_value();
-            set_vdac_value();
-            unconfigure_ramp();
+            gpio_put_masked(0x0000FF << VDAC_BASE_PIN, 0);
+            stop_ramp();
         }
     }
     return true;
+}
+
+std::vector<int32_t> DCRampMenu::get_saved_state()
+{
+    // Times are stored in milliseconds
+    return { scale_, offset_, int32_t(std::lround(ramp_up_time_*1000)),
+        int32_t(std::lround(ramp_hold_time_*1000)),
+        int32_t(std::lround(ramp_down_time_*1000)) };
+}
+
+bool DCRampMenu::set_saved_state(const std::vector<int32_t>& state)
+{
+    if(state.size() != 5
+        or state[0] < 0 or state[0] > 255
+        or state[1] < 0 or state[1] > 255
+        or state[2] < 1000*MIN_RAMP_TIME or state[2] > 1000*MAX_RAMP_TIME
+        or state[3] < 0 or state[3] > 1000*MAX_RAMP_TIME
+        or state[4] < 1000*MIN_RAMP_TIME or state[4] > 1000*MAX_RAMP_TIME)
+    {
+        return false;
+    }
+    scale_ = state[0];
+    offset_ = state[1];
+    ramp_up_time_ = state[2]*0.001f;
+    ramp_hold_time_ = state[3]*0.001f;
+    ramp_down_time_ = state[4]*0.001f;
+    return true;
+}
+
+int32_t DCRampMenu::get_version()
+{
+    return 0;
+}
+
+int32_t DCRampMenu::get_supplier_id()
+{
+    return 0x504D5244; // "DRMP"
 }

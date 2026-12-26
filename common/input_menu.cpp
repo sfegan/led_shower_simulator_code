@@ -1,4 +1,8 @@
 #include <algorithm>
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
 #include <string>
 
 #include <cstring>
@@ -15,6 +19,25 @@
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
+
+    template<typename T> bool do_input_value_in_range(T& value, T value_min, T value_max,
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
+        ValidInput valid_input)
+    {
+        SimpleItemValueRowAndColumnGetter rc_getter(base_menu, iitem);
+        InplaceInputMenu input(rc_getter, max_value_size, valid_input, true, base_menu);
+        if(input.event_loop()==1 and input.get_value().size()!=0) {
+            T x;
+            if(InplaceInputMenu::parse_value(input.get_value(), x)
+                    and x>=value_min and x<=value_max) {
+                value = x;
+                return true;
+            }
+            Menu::beep();
+        }
+        input.cancelled();
+        return false;
+    }
 }
 
 InplaceInputMenu::InplaceInputMenu(RowAndColumnGetter& row_col_getter, unsigned max_value_size, 
@@ -38,6 +61,11 @@ InplaceInputMenu::InplaceInputMenu(int r, int c, unsigned max_value_size, ValidI
 InplaceInputMenu::~InplaceInputMenu()
 {
     // nothing to see here
+}
+
+void InplaceInputMenu::set_value(const std::string& value)
+{
+    value_ = value.substr(0, max_value_size_);
 }
 
 bool InplaceInputMenu::process_key_press(int key, int key_count, int& return_code,
@@ -133,7 +161,7 @@ bool InplaceInputMenu::is_valid(int key)
         return false;
     case VI_INTEGER:
         if(value_.size()==0)return key=='-' or isdigit(key);
-        else if(value_.size()==1)return isdigit(key) and (value_[0]!='0' and key!='0');
+        else if(value_.size()==1)return isdigit(key) and value_[0]!='0' and (value_[0]!='-' or key!='0');
         else return isdigit(key);
     case VI_NATURAL:
         if(value_.size()==0)return isdigit(key);
@@ -229,21 +257,40 @@ bool InplaceInputMenu::input_value_in_range(int& value, int value_min, int value
         }
         max_value_size = std::max(value_min_size, value_max_size);
     }
-    SimpleItemValueRowAndColumnGetter rc_getter(base_menu, iitem);
-    InplaceInputMenu input(rc_getter, max_value_size, vi, true, base_menu);
-    if(input.event_loop()==1 and input.get_value().size()!=0) {
-        int val = std::stoi(input.get_value());
-        if(val>=value_min and val<=value_max) {
-            value = val;
-            return true;
-        } else {
-            beep();
-            input.cancelled();
-        }
-    } else {
-        input.cancelled();
+    return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
+        max_value_size, vi);
+}
+
+bool InplaceInputMenu::input_value_in_range(float& value, float value_min, float value_max,
+    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size)
+{
+    return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
+        max_value_size, value_min<0 ? VI_FLOAT : VI_POSITIVE_FLOAT);
+}
+
+bool InplaceInputMenu::parse_value(const std::string& s, int& value)
+{
+    // Exceptions are disabled in the SDK, so std::stoi would halt on bad input
+    char* end = nullptr;
+    errno = 0;
+    long x = std::strtol(s.c_str(), &end, 10);
+    if(end == s.c_str() or *end != '\0' or errno == ERANGE
+            or x < std::numeric_limits<int>::min() or x > std::numeric_limits<int>::max()) {
+        return false;
     }
-    return false;
+    value = x;
+    return true;
+}
+
+bool InplaceInputMenu::parse_value(const std::string& s, float& value)
+{
+    char* end = nullptr;
+    float x = std::strtof(s.c_str(), &end);
+    if(end == s.c_str() or *end != '\0' or not std::isfinite(x)) {
+        return false;
+    }
+    value = x;
+    return true;
 }
 
 InputMenu::InputMenu(unsigned max_value_size, ValidInput valid_input,
@@ -315,6 +362,11 @@ void InputMenu::redraw()
 const std::string& InputMenu::get_value() const
 {
     return iim_.get_value();
+}
+
+void InputMenu::set_value(const std::string& value)
+{
+    iim_.set_value(value);
 }
 
 void InputMenu::cancelled()

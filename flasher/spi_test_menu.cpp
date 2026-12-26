@@ -72,22 +72,19 @@ void SPItestMenu::set_delay_value(bool draw)
 
 void SPItestMenu::set_enable_value(bool draw) 
 { 
-    menu_items_[MIP_ENABLE].value = enable_ ? ">ENABLE<" : "disable"; 
-    menu_items_[MIP_ENABLE].value_style = enable_ ? ANSI_INVERT : "";
+    menu_items_[MIP_ENABLE].set_onoff(enable_, ">ENABLE<", "disable");
     if(draw)draw_item_value(MIP_ENABLE);
 }
 
 void SPItestMenu::set_trigger_value(bool draw) 
 { 
-    menu_items_[MIP_TRIGGER].value = trigger_ ? ">ON<" : "off";
-    menu_items_[MIP_TRIGGER].value_style = trigger_ ? ANSI_INVERT : ""; 
+    menu_items_[MIP_TRIGGER].set_onoff(trigger_);
     if(draw)draw_item_value(MIP_TRIGGER);
 }
 
 void SPItestMenu::set_enable_auto_trigger_value(bool draw) 
 { 
-    menu_items_[MIP_AUTO_TRIGGER].value = enable_auto_trigger_ ? ">ENABLE<" : "disable"; 
-    menu_items_[MIP_AUTO_TRIGGER].value_style = enable_auto_trigger_ ? ANSI_INVERT : "";
+    menu_items_[MIP_AUTO_TRIGGER].set_onoff(enable_auto_trigger_, ">ENABLE<", "disable");
     if(draw)draw_item_value(MIP_AUTO_TRIGGER);
 }
 
@@ -134,21 +131,8 @@ bool SPItestMenu::process_key_press(int key, int key_count, int& return_code,
             break;
         case 'D':
         case 'd':
-            {
-                SimpleItemValueRowAndColumnGetter rc_getter(this, MIP_DELAY);
-                InplaceInputMenu input(rc_getter, 3, VI_NATURAL, true, this);
-                if(input.event_loop()==1 and input.get_value().size()!=0) {
-                    int val = std::stoi(input.get_value());
-                    if(val>=0 and val<=255) {
-                        delay_ = val;
-                    } else {
-                        input.cancelled();
-                    }
-                } else {
-                    input.cancelled();
-                }
-                set_delay_value(true);
-            }
+            InplaceInputMenu::input_value_in_range(delay_, 0, 255, this, MIP_DELAY);
+            set_delay_value();
             break;
         case 'P':
             enable_ = true;

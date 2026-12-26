@@ -3,11 +3,15 @@
 #include "main_menu.hpp"
 #include "keypress_menu.hpp"
 #include "engineering_menu.hpp"
-#include "dc_ramp_menu.hpp"
+#include "event_dispatcher.hpp"
+#include "popup_menu.hpp"
 #include "spi_test_menu.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
+
+    // Identifies settings in flash as belonging to this program
+    constexpr uint32_t APPLICATION_ID = 0x4D53534C; // "LSSM"
 }
 
 #define WRITEVAL(x) \
@@ -23,13 +27,17 @@ std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
     menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
     menu_items.at(MIP_DC_RAMP)     = {"r       : Ramp menu", 0, ""};
     menu_items.at(MIP_SPI_TEST)    = {"s       : SPI test menu", 0, ""};
+    menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings to flash", 0, ""};
     return menu_items;
 }
 
 MainMenu::MainMenu():
-    SimpleItemValueMenu(make_menu_items(), std::string("LLR flasher : Main menu (Build ")+BuildDate::latest_build_date+")") 
+    SimpleItemValueMenu(make_menu_items(), std::string("LLR flasher : Main menu (Build ")+BuildDate::latest_build_date+")"),
+    SavedStateManager(APPLICATION_ID)
 {
     timer_interval_us_ = 1000000; // 1Hz
+    add_saved_state_supplier(&dc_ramp_menu_);
+    load_state(); // Menus keep their default values if there is nothing to load
 }
     
 MainMenu::~MainMenu()
@@ -52,8 +60,7 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
     case 'R': 
     case 'r': 
         {
-            DCRampMenu menu;
-            menu.event_loop();
+            dc_ramp_menu_.event_loop();
             this->redraw();
         }
         break;
@@ -62,6 +69,16 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
         {
             SPItestMenu menu;
             menu.event_loop();
+            this->redraw();
+        }
+        break;
+    case 23: /* ctrl-w */
+        {
+            bool saved = save_state();
+            PopupMenu popup(saved ? std::string("Settings saved to flash")
+                : std::string("Save FAILED: ") + last_error(), saved ? 2 : 0, true,
+                this, "Save settings");
+            popup.event_loop();
             this->redraw();
         }
         break;
@@ -101,6 +118,18 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
         }
     }
     return true;
+}
+
+void MainMenu::prepare_for_flash_write()
+{
+    // Make sure that no LED is charging or lit while the CPU is stalled
+    gpio_put(DAC_EN_PIN, 0);
+    gpio_put(TRIG_PIN, 0);
+}
+
+bool MainMenu::is_core1_running()
+{
+    return EventDispatcher::instance().is_dispatcher_running();
 }
 
 bool MainMenu::process_timer(bool controller_is_connected, int& return_code, absolute_time_t& next_timer)

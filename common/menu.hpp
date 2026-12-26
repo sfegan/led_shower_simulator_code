@@ -109,7 +109,7 @@ public:
     static const int KEY_PAGE_UP                 = 1006;
     static const int KEY_PAGE_DOWN               = 1007;
     static const int KEY_INSERT                  = 1008;
-    static const int KEY_DELETE                  = 1008;
+    static const int KEY_DELETE                  = 1009;
     static const int KEY_F0                      = 1020;
     static const int KEY_F1                      = 1021;
     static const int KEY_F2                      = 1022;
@@ -169,6 +169,14 @@ public:
     struct MenuItem {
         MenuItem(): item(), max_value_size(), value(), value_style() {}
         MenuItem(const std::string& item_, int max_value_size_, const std::string& value_={});
+        void set_value(const std::string& value_, const std::string& value_style_={}) {
+            value = value_;
+            value_style = value_style_;
+        }
+        void set_onoff(bool on, const std::string& on_value=">ON<",
+                const std::string& off_value="off") {
+            set_value(on ? on_value : off_value, on ? ANSI_INVERT : "");
+        }
         std::string item;
         int max_value_size;
         std::string value;

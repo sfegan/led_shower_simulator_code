@@ -1,6 +1,7 @@
 #include <cstdlib>
 
 #include <pico/stdlib.h>
+#include <pico/flash.h>
 #include <pico/multicore.h>
 
 #include "build_date.hpp"
@@ -23,6 +24,9 @@ void EventDispatcher::launch_dispatcher_thread()
 
 void EventDispatcher::run_dispatcher_loop()
 {
+    // Allow core 0 to pause this core while it writes to the flash
+    flash_safe_execute_core_init();
+
     uint32_t x[128];
 
     // Choose which PIO instance to use (there are two instances)
