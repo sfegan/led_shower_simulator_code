@@ -28,10 +28,10 @@ protected:
 
 private:
     enum MenuItemPositions {
+        MIP_CONFIGURATION,
         MIP_BOARD_TEST,
         MIP_DC_STAR,
         MIP_PULSED,
-        MIP_CONFIGURATION,
         MIP_RESET_BOARD,
         MIP_SAVE,
         MIP_REBOOT,

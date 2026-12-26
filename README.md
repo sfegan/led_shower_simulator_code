@@ -105,16 +105,17 @@ Keys are case sensitive in places, as shown in the menus.
 
 | Key | Action |
 |---|---|
+| `S` | Settings menu |
 | `C` | Board calibration and test menu |
 | `d` | DC star mode menu |
 | `p` | Pulsed mode menu (empty for now) |
-| `s` | Configuration menu |
 | `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
 | Ctrl-w | Save settings to flash |
 | Ctrl-b | Reboot (press and hold). Works in all menus |
 
 The menus are arranged as follows:
 
+* Settings (`S`)
 * Board calibration and test (`C`)
   * Engineering menu (`E`)
   * SPI test menu (`S`)
@@ -123,10 +124,9 @@ The menus are arranged as follows:
   * Single channel fixed level (`f`)
   * Single channel ramp (`r`)
 * Pulsed mode (`p`)
-* Configuration (`s`)
 
-The calibration and test menus open only with **capital letters**, as a reminder
-that they control the board directly.
+The settings, calibration and test menus open only with **capital letters**, to
+avoid opening them by accident.
 
 Pixels are shown as a row letter `A`–`P` and a column number `1`–`16`. The cell
 number printed on the board increases along each row, so `A1` is cell 1, `A16`
@@ -135,7 +135,7 @@ End, Page Up and Page Down select the pixel. They skip any that are not fitted o
 the version of the board that is configured, and beep if there are none further
 in that direction.
 
-### Configuration menu
+### Settings menu
 
 | Key | Action |
 |---|---|

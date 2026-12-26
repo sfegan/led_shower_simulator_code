@@ -7,7 +7,7 @@ namespace {
 }
 
 ConfigurationMenu::ConfigurationMenu():
-    SimpleItemValueMenu(make_menu_items(), "Configuration")
+    SimpleItemValueMenu(make_menu_items(), "Settings")
 {
     timer_interval_us_ = 1000000; // 1Hz
     set_board_version_value(false);
@@ -18,7 +18,7 @@ std::vector<SimpleItemValueMenu::MenuItem> ConfigurationMenu::make_menu_items()
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
     menu_items.at(MIP_BOARD_VERSION) = {"v       : Change board version", 18, ""};
     menu_items.at(MIP_EXIT)          = {"q       : Exit menu", 0, ""};
-    menu_items.at(MIP_NOTE)          = {"Use Ctrl-w in the main menu to save the configuration", 0, ""};
+    menu_items.at(MIP_NOTE)          = {"Use Ctrl-w in the main menu to save the settings", 0, ""};
     return menu_items;
 }
 

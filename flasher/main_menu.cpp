@@ -25,7 +25,7 @@ std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
     menu_items.at(MIP_BOARD_TEST)  = {"C       : Board calibration and test menu", 0, ""};
     menu_items.at(MIP_DC_STAR)     = {"d       : DC star mode menu", 0, ""};
     menu_items.at(MIP_PULSED)      = {"p       : Pulsed mode menu", 0, ""};
-    menu_items.at(MIP_CONFIGURATION) = {"s       : Configuration menu", 0, ""};
+    menu_items.at(MIP_CONFIGURATION) = {"S       : Settings menu", 0, ""};
     menu_items.at(MIP_RESET_BOARD) = {"i       : Reinitialise board (outputs off, zero DACs and delays)", 0, ""};
     menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings to flash", 0, ""};
     menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
@@ -81,8 +81,7 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
         pulsed_menu_.event_loop();
         this->redraw();
         break;
-    case 'S':
-    case 's':
+    case 'S': // Upper case only, as for the test menus
         configuration_menu_.event_loop();
         this->redraw();
         break;
