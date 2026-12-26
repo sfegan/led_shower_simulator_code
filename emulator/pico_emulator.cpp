@@ -2,6 +2,8 @@
 #include <csignal>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
+#include <random>
 #include <string>
 #include <thread>
 
@@ -10,6 +12,7 @@
 #include <unistd.h>
 
 #include "pico_emulator.hpp"
+#include "gpio_emulator.hpp"
 #include "board_model.hpp"
 
 int firmware_main();
@@ -22,7 +25,8 @@ namespace {
     const auto start_time = std::chrono::steady_clock::now();
     char** arguments = nullptr;
     std::string flash_filename;
-    uint32_t gpio = 0;
+    std::atomic<uint32_t> gpio = 0;
+    std::mutex gpio_mutex;
     termios original_termios;
     volatile sig_atomic_t terminal_changed = 0;
 
@@ -127,7 +131,9 @@ int getchar_timeout_us(uint32_t us)
     }
     unsigned char c;
     if(read(STDIN_FILENO, &c, 1) != 1 or c == QUIT_KEY) {
-        exit(0);
+        // Do not use exit() as the thread for core 1 may still be running
+        restore_terminal();
+        _exit(0);
     }
     return c;
 }
@@ -139,8 +145,25 @@ uint32_t gpio_get_all()
 
 void gpio_put_masked(uint32_t mask, uint32_t value)
 {
+    gpio_put_at_time(mask, value, get_absolute_time()*1e-6);
+}
+
+void gpio_put_at_time(uint32_t mask, uint32_t value, double time)
+{
+    std::lock_guard<std::mutex> lock(gpio_mutex);
     gpio = (gpio & ~mask) | (value & mask);
-    board_model().update(gpio);
+    board_model().update(gpio, time);
+}
+
+void multicore_launch_core1(void (*entry)())
+{
+    std::thread(entry).detach();
+}
+
+uint32_t get_rand_32()
+{
+    static std::random_device the_device;
+    return the_device();
 }
 
 void flash_range_erase(uint32_t offset, size_t size)

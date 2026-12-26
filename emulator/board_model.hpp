@@ -10,7 +10,7 @@ class BoardModel {
 public:
     BoardModel();
     void set_log(FILE* log) { log_ = log; }
-    void update(uint32_t gpio);
+    void update(uint32_t gpio, double time); // Time in seconds
 
 private:
     struct Pixel {
@@ -29,6 +29,9 @@ private:
     void log(const char* format, ...);
 
     FILE* log_ = nullptr;
+    double time_ = 0;
+    long log_second_ = -1;   // Limit amount written in each second
+    int log_lines_ = 0;
     Pixel pixels_[256];
     int dac_[4];
     uint32_t gpio_ = 0;

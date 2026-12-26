@@ -1,102 +1,111 @@
-#include <cstdlib>
-
 #include <pico/stdlib.h>
 #include <pico/flash.h>
 #include <pico/multicore.h>
+#include <hardware/sync.h>
 
+#include "board.hpp"
 #include "build_date.hpp"
 #include "event_dispatcher.hpp"
-#include "set_charges.pio.h"
+#include "event_sequence.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
+
+    // Limit on what is generated for each buffer, so that the number of events is
+    // updated often. With several buffers core 1 still has plenty of time in hand.
+    constexpr unsigned BUFFERS_PER_SECOND = 20;
+
+    constexpr uint32_t DELAY_SETTLE_US = 50; // DS1124
 }
 
-EventDispatcher::EventDispatcher()
+void EventDispatcher::start(EventGenerator* generator, int scale_dac, int trim_dac)
 {
-    mutex_init(&mutex_);
+    if(is_running() or generator == nullptr) {
+        return;
+    }
+    generator_ = generator;
+    scale_dac_ = scale_dac;
+    trim_dac_ = trim_dac;
+    if(not core1_launched_) {
+        core1_launched_ = true;
+        multicore_launch_core1(core1_main);
+    }
+    __dmb(); // Core 1 must see everything above before the change in state
+    state_ = STATE_START;
 }
 
-void EventDispatcher::launch_dispatcher_thread()
+void EventDispatcher::stop()
 {
-    instance().run_dispatcher_loop();
+    while(state_ == STATE_START) {
+        sleep_us(100);
+    }
+    if(state_ == STATE_RUNNING) {
+        state_ = STATE_STOP;
+    }
+    while(state_ != STATE_IDLE) {
+        sleep_us(100);
+    }
 }
 
-void EventDispatcher::run_dispatcher_loop()
+void EventDispatcher::core1_main()
 {
     // Allow core 0 to pause this core while it writes to the flash
     flash_safe_execute_core_init();
 
-    uint32_t x[128];
-
-    // Choose which PIO instance to use (there are two instances)
-    PIO pio = pio0;
-
-    // Our assembled program needs to be loaded into this PIO's instruction
-    // memory. This SDK function will find a location (offset) in the
-    // instruction memory where there is enough space for our program. We need
-    // to remember this location!
-    uint offset = pio_add_program(pio, &set_charges_program);
-
-    // Find a free state machine on our chosen PIO (erroring if there are
-    // none). Configure it to run our program, and start it, using the
-    // helper function we included in our .pio file.
-    uint sm = pio_claim_unused_sm(pio, true);
-    set_charges_program_init(pio, sm, offset, 0, 20);
-
-    bool state = 0;
-    lock();
-    while(run_dispatcher_) {
-        dispatcher_running_ = true;
-        if(generator_ and generator_->isEnabled()) {
-            uint32_t delay = generator_->nextEventDelay();
-            uint32_t nx = generator_->nextEventPattern(x);
-            unlock();
-            gpio_put(PICO_DEFAULT_LED_PIN, state);
-            state = 1 - state;
-            pio_sm_put_blocking(pio, sm, x[0]);
-            sleep_us(delay);
-        } else {
-            unlock();
-            sleep_us(100);            
+    EventDispatcher& dispatcher = instance();
+    while(true) {
+        if(dispatcher.state_ == STATE_START) {
+            __dmb();
+            dispatcher.run();
+            __dmb();
+            dispatcher.state_ = STATE_IDLE;
         }
-        lock();
+        busy_wait_us_32(1000);
     }
-    dispatcher_running_ = false;
-    unlock();
 }
 
-void EventDispatcher::start_dispatcher()
+void EventDispatcher::run()
 {
-    run_dispatcher_ = true;
-    multicore_launch_core1(&EventDispatcher::launch_dispatcher_thread);
-}
+    board::outputs_off();
+    board::pulse_trigger(); // Discharge any pixels that are charged
+    board::write_all_dacs(0, scale_dac_, trim_dac_);
+    board::select_dac(board::DAC::MAIN);
+    board::program_all_delays(0);
+    board::wait_us(DELAY_SETTLE_US);
+    board::all_low();
 
-void EventDispatcher::stop_dispatcher()
-{
-    lock();
-    run_dispatcher_ = false;
-    unlock();  
-}
+    const uint32_t clock_hz = EventPlayer::clock_hz();
+    EventSequenceBuilder builder(clock_hz);
+    builder.reset(0, 0);
+    Event event;
+    event.flashes.reserve(generator_->max_flashes());
+    const size_t max_event_words = builder.max_words(generator_->max_flashes());
 
-bool EventDispatcher::is_dispatcher_running()
-{
-    lock();
-    bool running = dispatcher_running_;
-    unlock();
-    return running;
-}
+    player_.start();
+    state_ = STATE_RUNNING;
+    while(state_ == STATE_RUNNING) {
+        player_.poll();
+        uint32_t* buffer = player_.get_free_buffer();
+        if(buffer == nullptr) {
+            player_.idle();
+            continue;
+        }
+        size_t num_words = 0;
+        uint32_t num_events = 0;
+        uint64_t duration = 0;
+        while(num_words + max_event_words <= EventPlayer::BUFFER_WORDS
+            and duration < clock_hz/BUFFERS_PER_SECOND)
+        {
+            generator_->generate(event);
+            num_words += builder.append(event, buffer + num_words);
+            duration += event.interval;
+            ++num_events;
+        }
+        player_.play_buffer(num_words, num_events);
+    }
+    player_.stop();
 
-void EventDispatcher::clear_event_generator()
-{
-    lock();
-    generator_ = nullptr;
-    unlock();
-}
-
-void EventDispatcher::register_event_generator(EventGenerator* generator)
-{
-    lock();
-    generator_ = generator;
-    unlock();
+    board::wait_us(1);
+    board::pulse_trigger();
+    board::write_dac(board::DAC::MAIN, 0);
 }

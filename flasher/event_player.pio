@@ -1,0 +1,13 @@
+.program event_player
+
+; Play a sequence of steps, each consisting of two words: the state of the pins and
+; the number of cycles to hold it for, less four. With autopull the program waits at
+; the first instruction if there is no data, with the pins in their last state.
+
+.wrap_target
+    out pins, 32
+    nop             ; Allow time for autopull
+    out x, 32
+hold:
+    jmp x-- hold    ; Takes x+1 cycles
+.wrap

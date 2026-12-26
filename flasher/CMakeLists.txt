@@ -1,14 +1,28 @@
 add_executable(flasher)
 
-pico_generate_pio_header(flasher ${CMAKE_CURRENT_LIST_DIR}/set_charges.pio)
+pico_generate_pio_header(flasher ${CMAKE_CURRENT_LIST_DIR}/event_player.pio)
 
-target_sources(flasher PRIVATE flasher.cpp board.cpp configuration_menu.cpp pixel_keys.cpp
-        engineering_menu.cpp event_generators.cpp event_dispatcher.cpp 
-        keypress_menu.cpp main_menu.cpp dc_calibration_menu.cpp dc_level_menu.cpp dc_ramp_menu.cpp spi_test_menu.cpp)
+target_sources(flasher PRIVATE flasher.cpp
+        board.cpp
+        configuration_menu.cpp
+        dc_calibration_menu.cpp
+        dc_level_menu.cpp
+        dc_ramp_menu.cpp
+        engineering_menu.cpp
+        event_dispatcher.cpp
+        event_player.cpp
+        event_sequence.cpp
+        keypress_menu.cpp
+        main_menu.cpp
+        pixel_keys.cpp
+        random.cpp
+        single_led_generator.cpp
+        single_led_menu.cpp
+        spi_test_menu.cpp)
 
 # pull in common dependencies
 target_link_libraries(flasher PRIVATE
-        menu_common pico_stdlib pico_multicore pico_sync hardware_pio hardware_adc)
+        menu_common pico_stdlib pico_multicore pico_sync pico_rand hardware_pio hardware_dma hardware_adc)
 target_compile_definitions(flasher PRIVATE)
 
 # create map/bin/hex file etc.

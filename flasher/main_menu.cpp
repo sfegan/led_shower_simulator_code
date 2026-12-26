@@ -48,13 +48,15 @@ MainMenu::MainMenu():
     dc_star_menu_("DC star mode", {
         {'f', "Single channel fixed level", &dc_level_menu_},
         {'r', "Single channel ramp", &dc_ramp_menu_}}),
-    pulsed_menu_("Pulsed mode", {})
+    pulsed_menu_("Pulsed mode", {
+        {'s', "Single LED events", &single_led_menu_}})
 {
     timer_interval_us_ = 1000000; // 1Hz
     add_saved_state_supplier(&configuration_menu_);
     add_saved_state_supplier(&dc_calibration_menu_);
     add_saved_state_supplier(&dc_level_menu_);
     add_saved_state_supplier(&dc_ramp_menu_);
+    add_saved_state_supplier(&single_led_menu_);
     load_state(); // Menus keep their default values if there is nothing to load
 }
     
@@ -144,13 +146,14 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
 
 void MainMenu::prepare_for_flash_write()
 {
+    // Events are always stopped by this point, as they stop on leaving their menu.
     // Make sure that no LED is charging or lit while the CPU is stalled
     board::outputs_off();
 }
 
 bool MainMenu::is_core1_running()
 {
-    return EventDispatcher::instance().is_dispatcher_running();
+    return EventDispatcher::instance().is_core1_running();
 }
 
 bool MainMenu::process_timer(bool controller_is_connected, int& return_code, absolute_time_t& next_timer)

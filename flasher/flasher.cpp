@@ -13,8 +13,6 @@
 #include "build_date.hpp"
 #include "menu.hpp"
 #include "main_menu.hpp"
-#include "event_generators.hpp"
-#include "event_dispatcher.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -34,11 +32,7 @@ int main()
 
     stdio_init_all();
 
-    // EventDispatcher::instance().start_dispatcher();
-
     static MainMenu menu; // Static as it is large compared to the 2kB stack
-    // SingleLEDEventGenerator menu;
-    // EventDispatcher::instance().register_event_generator(&menu);
     menu.event_loop();
     return 0;
 }

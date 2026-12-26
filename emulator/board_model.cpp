@@ -30,7 +30,20 @@ void BoardModel::log(const char* format, ...)
     if(log_ == nullptr) {
         return;
     }
-    fprintf(log_, "%10.3f  ", get_absolute_time()*1e-6);
+    // Limit size of log for high event rates
+    constexpr int MAX_LINES_PER_SECOND = 2000;
+    if(long(time_) != log_second_) {
+        if(log_lines_ > MAX_LINES_PER_SECOND) {
+            fprintf(log_, "             ... %d more lines in this second not shown\n",
+                log_lines_ - MAX_LINES_PER_SECOND);
+        }
+        log_second_ = time_;
+        log_lines_ = 0;
+    }
+    if(++log_lines_ > MAX_LINES_PER_SECOND) {
+        return;
+    }
+    fprintf(log_, "%13.6f  ", time_);
     va_list args;
     va_start(args, format);
     vfprintf(log_, format, args);
@@ -46,8 +59,12 @@ double BoardModel::vdist() const
     return std::min(v, double(board::MAX_LINEAR_VDIST));
 }
 
-void BoardModel::update(uint32_t gpio)
+void BoardModel::update(uint32_t gpio, double time)
 {
+    time_ = time;
+    if(gpio == gpio_) {
+        return;
+    }
     update_dacs(gpio);
     update_delay_lines(gpio);
     update_pixels(gpio);

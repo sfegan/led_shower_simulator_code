@@ -9,6 +9,7 @@
 #include "engineering_menu.hpp"
 #include "menu.hpp"
 #include "saved_state.hpp"
+#include "single_led_menu.hpp"
 #include "spi_test_menu.hpp"
 #include "sub_menu.hpp"
 
@@ -55,6 +56,7 @@ private:
     SubMenu dc_star_menu_;
 
     // Pulsed mode
+    SingleLEDMenu single_led_menu_;
     SubMenu pulsed_menu_;
 
     ConfigurationMenu configuration_menu_;

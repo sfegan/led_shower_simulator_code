@@ -43,6 +43,13 @@ void reset();
 
 State read_state();
 
+// Mask of all the GPIOs that control the board, i.e. all those in State except for
+// the logger output
+uint32_t control_pins();
+
+// Set all of the above low. Nothing is connected or triggered in this state.
+void all_low();
+
 // Busy wait for at least the given time
 void wait_us(uint32_t us);
 

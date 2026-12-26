@@ -2,6 +2,7 @@
 
 // Replacement for the parts of the Pico SDK used by the firmware
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -51,6 +52,16 @@ inline void adc_set_temp_sensor_enabled(bool) { }
 inline void adc_select_input(uint) { }
 inline uint16_t adc_read() { return 876; } // 27C
 
+// ---- Second core, which is emulated by a thread ----
+
+void multicore_launch_core1(void (*entry)());
+inline bool flash_safe_execute_core_init() { return true; }
+inline void __dmb() { std::atomic_thread_fence(std::memory_order_seq_cst); }
+
+// ---- Random numbers ----
+
+uint32_t get_rand_32();
+
 // ---- Flash ----
 
 #define PICO_OK 0
@@ -71,10 +82,5 @@ inline int flash_safe_execute(void (*function)(void*), void* param, uint32_t) {
 }
 
 // ---- Others ----
-
-struct mutex_t { };
-inline void mutex_init(mutex_t*) { }
-inline void mutex_enter_blocking(mutex_t*) { }
-inline void mutex_exit(mutex_t*) { }
 
 void watchdog_enable(uint32_t delay_ms, bool pause_on_debug); // Reboots at once

@@ -120,6 +120,17 @@ board::State board::read_state()
     return state;
 }
 
+uint32_t board::control_pins()
+{
+    return ALL_MASK;
+}
+
+void board::all_low()
+{
+    outputs_off();
+    gpio_clr_mask(ALL_MASK);
+}
+
 void board::wait_us(uint32_t us)
 {
     // The SDK counts ticks of the 1us timer, and the first tick can come at

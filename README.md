@@ -20,10 +20,10 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | DC ("star") mode on one pixel, at a fixed level or with ramp up and down | Working |
 | Programming the delay of one pixel, and test triggers | Working |
 | Saving settings to flash | Working |
-| Automatic charge-and-fire of a pixel | Not written yet |
+| Single LED events: fixed or random pixel, intensity and timing | Working in the emulator. PIO and DMA not tested on a Pico |
 | Scan of DAC values for calibration of DC mode | Working, but results are not used yet |
 | Calibration of pulsed mode | Not written yet |
-| Images of many pixels, event sequences | Not written yet |
+| Events with two or more pixels, images | Not written yet |
 
 "Working" means that it builds and passes tests on a simulated Pico. The
 current version has not been tested on the board.
@@ -84,7 +84,8 @@ return to the default settings.
 
 The model of the board is ideal. It has no settling times, diode voltage drops
 or leakage, and does not calculate LED current or brightness. The temperature is
-fixed, and the event generator is not included. It is useful for trying the
+fixed. Events are played with the correct intervals, but it cannot show whether a
+Pico would be fast enough. The log is limited to 2000 lines per second. It is useful for trying the
 menus and checking control sequences, but not for checking timing.
 
 ## Connecting
@@ -108,7 +109,7 @@ Keys are case sensitive in places, as shown in the menus.
 | `S` | Settings menu |
 | `C` | Board calibration and test menu |
 | `d` | DC star mode menu |
-| `p` | Pulsed mode menu (empty for now) |
+| `p` | Pulsed mode menu |
 | `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
 | Ctrl-w | Save settings to flash |
 | Ctrl-b | Reboot (press and hold). Works in all menus |
@@ -124,6 +125,7 @@ The menus are arranged as follows:
   * Single channel fixed level (`f`)
   * Single channel ramp (`r`)
 * Pulsed mode (`p`)
+  * Single LED events (`s`)
 
 The settings, calibration and test menus open only with **capital letters**, to
 avoid opening them by accident.
@@ -161,6 +163,30 @@ were set when you leave the menu.
 | `G` | Spare GPIO 22, used for the data logger: 3.3 V when on, an input pulled low when off |
 | `L` | LED on the Pico |
 | `m` | Show the temperature of the Pico |
+
+### Single LED events
+
+Flashes one pixel at a time, continuously.
+
+| Key | Action |
+|---|---|
+| `p` | Same pixel each time, or a random one of those fitted on the board |
+| Cursors | Select the pixel, if fixed |
+| `i` | Same intensity each time, or random |
+| `<` `>` `m` | Decrease, increase or set the intensity (MAIN DAC), if fixed |
+| `a` `b` | Minimum and maximum intensity, if random. All values are equally likely |
+| `s` `t` | Set the SCALE and TRIM DACs |
+| `d` | Periodic or Poisson distribution of the time between events |
+| `f` | Average frequency, from 0.1 Hz to the maximum shown |
+| `E` | Start or stop |
+
+Settings cannot be changed while running. Leaving the menu stops the events. The
+maximum rate is set by the time that the board needs, not by whether the Pico can
+generate events fast enough. If it cannot then the number of gaps increases, and
+the events after each gap are late.
+
+In Poisson mode the time between events is the minimum needed by the board plus a
+random time with an exponential distribution, with the average that was requested.
 
 ### SPI test menu
 
@@ -307,8 +333,9 @@ loaded, but nothing is turned on.
 ## Saved settings
 
 Ctrl-w in the main menu saves the version of the board, and the settings of the single channel ramp (scale,
-offset and times), DC star mode calibration (everything except the pixel) and
-single channel fixed level (MAIN, SCALE and TRIM), which are loaded again at startup. It turns off the trigger and the DAC voltage
+offset and times), DC star mode calibration (everything except the pixel), single
+channel fixed level (MAIN, SCALE and TRIM) and single LED events (everything
+except the pixel), which are loaded again at startup. It turns off the trigger and the DAC voltage
 distribution first, as the Pico stops for some tens of milliseconds while
 writing.
 
@@ -325,11 +352,24 @@ Installing new firmware does not normally erase them.
 | `flasher/board.*` | **All control of the board**: DACs, pixel selection, trigger, delay lines |
 | `flasher/pixel_keys.*` | Selection of pixels with the cursor keys |
 | `flasher/*_menu.*` | The menus described above |
-| `flasher/event_*`, `flasher/set_charges.pio` | Early version of an event generator. Never started, and does not match the current board. To be replaced |
+| `flasher/event.hpp` | Definition of an event, and interface of event generators |
+| `flasher/single_led_generator.*` | Generator of single LED events |
+| `flasher/random.*` | Fast random numbers |
+| `flasher/event_sequence.*` | Converts events to sequences of pin states. **All timing of pulses is here** |
+| `flasher/event_player.*` | Plays sequences with the PIO and DMA |
+| `flasher/event_dispatcher.*` | Runs the above on core 1 |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
 | `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
 | `common/saved_state.*` | Storage of settings in flash |
 | `common/build_date.*` | Finds the most recent build date of all the files, shown in the main menu |
+
+Events are generated on core 1, ahead of time, and converted to a list of steps:
+the state of all the pins, and the number of clock cycles to hold it for. The PIO
+plays these, fed by DMA, so the timing does not depend on either CPU. DACs and
+delay lines are set as soon as the previous event is over, but pixels are only
+charged just before the trigger, so that they do not leak. To add a new type of
+event derive from `EventGenerator`, and make a menu that configures it and passes
+it to `EventDispatcher`, as in `single_led_menu.*`.
 
 Guidelines:
 
