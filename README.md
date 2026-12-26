@@ -108,6 +108,7 @@ Keys are case sensitive in places, as shown in the menus.
 | `C` | Board calibration and test menu |
 | `d` | DC star mode menu |
 | `p` | Pulsed mode menu (empty for now) |
+| `s` | Configuration menu |
 | `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
 | Ctrl-w | Save settings to flash |
 | Ctrl-b | Reboot (press and hold). Works in all menus |
@@ -122,14 +123,27 @@ The menus are arranged as follows:
   * Single channel fixed level (`f`)
   * Single channel ramp (`r`)
 * Pulsed mode (`p`)
+* Configuration (`s`)
 
 The calibration and test menus open only with **capital letters**, as a reminder
 that they control the board directly.
 
-Pixels are shown as a row letter `A`–`P` and a column number `0`–`15`. The cell
-number printed on the board is 16 × row + column + 1, counting rows from zero,
-so `A0` is cell 1, `B0` is cell 17 and `P15` is cell 256. The cursor keys, Home,
-End, Page Up and Page Down select the pixel.
+Pixels are shown as a row letter `A`–`P` and a column number `1`–`16`. The cell
+number printed on the board increases along each row, so `A1` is cell 1, `A16`
+is cell 16, `B1` is cell 17 and `P16` is cell 256. The cursor keys, Home,
+End, Page Up and Page Down select the pixel. They skip any that are not fitted on
+the version of the board that is configured, and beep if there are none further
+in that direction.
+
+### Configuration menu
+
+| Key | Action |
+|---|---|
+| `v` | Version of the board: "256 LED" or "64 LED (Prototype)" |
+
+The prototype has only rows `H` and `I`, columns `8` and `9`, and the four
+corners. The version must be saved, using Ctrl-w in the main menu, or else it
+returns to "256 LED" at the next reboot.
 
 ### Engineering menu
 
@@ -292,7 +306,7 @@ loaded, but nothing is turned on.
 
 ## Saved settings
 
-Ctrl-w in the main menu saves the settings of the single channel ramp (scale,
+Ctrl-w in the main menu saves the version of the board, and the settings of the single channel ramp (scale,
 offset and times), DC star mode calibration (everything except the pixel) and
 single channel fixed level (MAIN, SCALE and TRIM), which are loaded again at startup. It turns off the trigger and the DAC voltage
 distribution first, as the Pico stops for some tens of milliseconds while
@@ -309,6 +323,7 @@ Installing new firmware does not normally erase them.
 | `flasher/flasher.cpp` | `main()` |
 | `flasher/flasher.hpp` | Pin assignments |
 | `flasher/board.*` | **All control of the board**: DACs, pixel selection, trigger, delay lines |
+| `flasher/pixel_keys.*` | Selection of pixels with the cursor keys |
 | `flasher/*_menu.*` | The menus described above |
 | `flasher/event_*`, `flasher/set_charges.pio` | Early version of an event generator. Never started, and does not match the current board. To be replaced |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |

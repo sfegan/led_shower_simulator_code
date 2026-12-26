@@ -4,6 +4,7 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
+#include "pixel_keys.hpp"
 #include "input_menu.hpp"
 #include "dc_ramp_menu.hpp"
 
@@ -40,7 +41,7 @@ void DCRampMenu::sync_values()
 
 void DCRampMenu::set_rc_value(bool draw) 
 { 
-    rc_to_value_string(menu_items_[MIP_ROWCOL].value, ar_, ac_);
+    menu_items_[MIP_ROWCOL].set_value(pixel_name(ar_, ac_));
     if(draw)draw_item_value(MIP_ROWCOL);
 }
 
@@ -214,7 +215,7 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
         return true;
     }
 
-    if(process_rc_keys(ar_, ac_, key, key_count)) {
+    if(process_pixel_keys(ar_, ac_, key, key_count)) {
         set_rc_value();
         return true;
     }

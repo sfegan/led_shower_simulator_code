@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "configuration_menu.hpp"
 #include "dc_calibration_menu.hpp"
 #include "dc_level_menu.hpp"
 #include "dc_ramp_menu.hpp"
@@ -30,6 +31,7 @@ private:
         MIP_BOARD_TEST,
         MIP_DC_STAR,
         MIP_PULSED,
+        MIP_CONFIGURATION,
         MIP_RESET_BOARD,
         MIP_SAVE,
         MIP_REBOOT,
@@ -54,4 +56,6 @@ private:
 
     // Pulsed mode
     SubMenu pulsed_menu_;
+
+    ConfigurationMenu configuration_menu_;
 };

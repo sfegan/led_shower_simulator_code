@@ -5,6 +5,7 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
+#include "pixel_keys.hpp"
 #include "input_menu.hpp"
 #include "engineering_menu.hpp"
 
@@ -63,7 +64,7 @@ void EngineeringMenu::set_vdac_value(bool draw)
 
 void EngineeringMenu::set_rc_value(bool draw) 
 { 
-    rc_to_value_string(menu_items_[MIP_ROWCOL].value, ar_, ac_);
+    menu_items_[MIP_ROWCOL].set_value(pixel_name(ar_, ac_));
     if(draw)draw_item_value(MIP_ROWCOL);
 }
 
@@ -175,7 +176,7 @@ bool EngineeringMenu::process_key_press(int key, int key_count, int& return_code
     const std::vector<std::string>& escape_sequence_parameters,
     absolute_time_t& next_timer)
 {
-    if(process_rc_keys(ar_, ac_, key, key_count)) {
+    if(process_pixel_keys(ar_, ac_, key, key_count)) {
         board::select_pixel(ar_, ac_);
         set_rc_value();
         return true;

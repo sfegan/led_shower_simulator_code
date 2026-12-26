@@ -6,6 +6,7 @@
 #include "pico_emulator.hpp"
 #include "board.hpp"
 #include "flasher.hpp"
+#include "pixel_keys.hpp"
 #include "board_model.hpp"
 
 namespace {
@@ -15,8 +16,7 @@ namespace {
 
     std::string name(int ipixel)
     {
-        return std::string(1, char('A' + ipixel/16)) + std::to_string(ipixel%16)
-            + " (cell " + std::to_string(ipixel+1) + ")";
+        return pixel_name(ipixel/16, ipixel%16) + " (cell " + std::to_string(ipixel+1) + ")";
     }
 }
 

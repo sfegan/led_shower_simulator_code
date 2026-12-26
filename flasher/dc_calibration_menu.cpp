@@ -5,6 +5,7 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
+#include "pixel_keys.hpp"
 #include "input_menu.hpp"
 #include "popup_menu.hpp"
 #include "dc_calibration_menu.hpp"
@@ -107,7 +108,7 @@ void DCCalibrationMenu::set_setting_values(bool draw)
         + format_value("%.3f", board::calculate_vdist(last_main(), scale_, trim_)));
     menu_items_[MIP_VSTEP].set_value(
         format_value("%.4f", increment_*board::main_dac_step(scale_)));
-    rc_to_value_string(menu_items_[MIP_ROWCOL].value, row_, col_);
+    menu_items_[MIP_ROWCOL].set_value(pixel_name(row_, col_));
     menu_items_[MIP_SCALE].set_value(std::to_string(scale_));
     menu_items_[MIP_TRIM].set_value(std::to_string(trim_));
     menu_items_[MIP_INCREMENT].set_value(std::to_string(increment_));
@@ -237,7 +238,7 @@ bool DCCalibrationMenu::process_key_press(int key, int key_count, int& return_co
         return true;
     }
 
-    if(process_rc_keys(row_, col_, key, key_count)) {
+    if(process_pixel_keys(row_, col_, key, key_count)) {
         board::select_pixel(row_, col_);
         set_setting_values();
         return true;

@@ -5,6 +5,7 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
+#include "pixel_keys.hpp"
 #include "input_menu.hpp"
 #include "dc_level_menu.hpp"
 
@@ -48,7 +49,7 @@ void DCLevelMenu::set_values(bool draw)
     menu_items_[MIP_VDIST].set_value(
         format_value("%.3f", board::calculate_vdist(main_, scale_, trim_)));
     menu_items_[MIP_STEP].set_value(format_value("%.1f", 1000*board::main_dac_step(scale_)));
-    rc_to_value_string(menu_items_[MIP_ROWCOL].value, row_, col_);
+    menu_items_[MIP_ROWCOL].set_value(pixel_name(row_, col_));
     menu_items_[MIP_MAIN].set_value(std::to_string(main_));
     menu_items_[MIP_SCALE].set_value(std::to_string(scale_));
     menu_items_[MIP_TRIM].set_value(std::to_string(trim_));
@@ -129,7 +130,7 @@ void DCLevelMenu::event_loop_finishing(int& return_code)
 bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
 {
-    if(process_rc_keys(row_, col_, key, key_count)) {
+    if(process_pixel_keys(row_, col_, key, key_count)) {
         // Turn off while changing the address, so that no other pixel is lit
         bool light = light_;
         set_light(false);

@@ -53,6 +53,27 @@ namespace {
         }
         board::set_spi_dout(false);
     }
+
+    board::Version board_version = board::Version::FULL_256;
+
+    std::vector<board::Pixel> find_fitted_pixels()
+    {
+        std::vector<board::Pixel> pixels;
+        for(int row=0; row<board::NUM_ROWS; ++row) {
+            for(int col=0; col<board::NUM_COLS; ++col) {
+                if(board::is_pixel_fitted(row, col)) {
+                    pixels.push_back({row, col});
+                }
+            }
+        }
+        return pixels;
+    }
+
+    std::vector<board::Pixel>& pixel_list()
+    {
+        static std::vector<board::Pixel> the_list = find_fitted_pixels();
+        return the_list;
+    }
 }
 
 void board::init()
@@ -110,6 +131,41 @@ void board::outputs_off()
 {
     set_dac_enable(false);
     set_trigger(false);
+}
+
+board::Version board::version()
+{
+    return board_version;
+}
+
+void board::set_version(Version version)
+{
+    board_version = version;
+    pixel_list() = find_fitted_pixels();
+    auto state = read_state();
+    if(not is_pixel_fitted(state.row, state.col)) {
+        outputs_off();
+        wait_us(SETTLE_US);
+        select_pixel(pixel_list().front().row, pixel_list().front().col);
+    }
+}
+
+bool board::is_pixel_fitted(int row, int col)
+{
+    if(row < 0 or row >= NUM_ROWS or col < 0 or col >= NUM_COLS) {
+        return false;
+    }
+    if(board_version == Version::PROTOTYPE_64) {
+        bool middle = row == 7 or row == 8 or col == 7 or col == 8;
+        bool corner = (row == 0 or row == NUM_ROWS-1) and (col == 0 or col == NUM_COLS-1);
+        return middle or corner;
+    }
+    return true;
+}
+
+const std::vector<board::Pixel>& board::fitted_pixels()
+{
+    return pixel_list();
 }
 
 void board::select_pixel(int row, int col)

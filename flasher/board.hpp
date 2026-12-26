@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 // Control of the flasher board. All changes to the control lines should be made
 // through these functions, so that sequences and timing are defined only here.
@@ -47,6 +48,30 @@ void wait_us(uint32_t us);
 
 // Stop charging, then lower the trigger, so that no LED can be lit
 void outputs_off();
+
+// ---- Version of the board, which determines the pixels that are fitted ----
+
+constexpr int NUM_ROWS = 16;
+constexpr int NUM_COLS = 16;
+
+// Values are saved in flash so should not be changed
+enum class Version {
+    FULL_256     = 0,
+    PROTOTYPE_64 = 1   // Two middle rows, two middle columns and four corners
+};
+
+struct Pixel {
+    int row;
+    int col;
+};
+
+Version version();
+void set_version(Version version); // Selects first pixel if present one is not fitted
+bool is_pixel_fitted(int row, int col);
+
+// All pixels that are fitted, in order of cell number. To choose one at random
+// pick a random element from this list.
+const std::vector<Pixel>& fitted_pixels();
 
 // ---- Pixel selection ----
 
