@@ -71,6 +71,9 @@ constexpr float calculate_vdist(int main, int scale, int trim) {
     return main*main_dac_step(scale) + DAC_REFERENCE*trim/256.0f;
 }
 
+// Highest value of MAIN for which VDIST does not exceed MAX_LINEAR_VDIST
+int max_main_dac(int scale, int trim);
+
 // ---- Charge and trigger ----
 
 void set_dac_enable(bool on);       // Connect VDIST to the selected pixel

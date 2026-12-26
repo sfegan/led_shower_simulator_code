@@ -119,6 +119,15 @@ void board::select_pixel(int row, int col)
         | ((uint32_t(col) << COL_A_BASE_PIN) & COL_MASK));
 }
 
+int board::max_main_dac(int scale, int trim)
+{
+    int main = 255;
+    while(main > 0 and calculate_vdist(main, scale, trim) > MAX_LINEAR_VDIST) {
+        --main;
+    }
+    return main;
+}
+
 void board::set_dac_bus(int value)
 {
     gpio_put_masked(VDAC_MASK, (uint32_t(value) << VDAC_BASE_PIN) & VDAC_MASK);

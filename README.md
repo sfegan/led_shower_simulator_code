@@ -221,6 +221,9 @@ Lights one pixel **continuously**: the brightness rises, holds and falls again.
 | `u` `h` `d` | Times to ramp up, hold and ramp down, in seconds |
 | `E` | Start or stop |
 
+The menu shows the voltage at the start and at the peak of the ramp. The peak is
+limited to 11.5 V, while keeping the ramp times that were set.
+
 The LED only starts to conduct at about 6–7 V, so the offset should be set close
 to that, for example 160 (6.25 V). With the initial scale and offset of zero
 there is no light. See the limits below.
@@ -242,8 +245,8 @@ VDIST = 10 V × (SCALE/256 × MAIN/256 + TRIM/256)
 | TRIM | Offset, to avoid using the range of MAIN below the LED threshold |
 
 **The voltage stops following this formula at about 11.5 V**, although the DACs
-can ask for almost 20 V. Only the DC star mode
-calibration and fixed level menus enforce this limit.
+can ask for almost 20 V. All of the menus
+enforce this limit, except for the engineering menu.
 
 ### Flashing a pixel
 

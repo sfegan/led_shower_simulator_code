@@ -30,6 +30,7 @@ private:
         MIP_PHASE,
         MIP_TIME,
         MIP_VDAC,
+        MIP_VRANGE,
         MIP_EMPTY_LINE,
         MIP_ROWCOL,
         MIP_SCALE_DAC,
@@ -46,6 +47,7 @@ private:
 
     void sync_values();
     void set_rc_value(bool draw = true);
+    void set_vrange_value(bool draw = true);
     void set_scale_value(bool draw = true);
     void set_offset_value(bool draw = true);
     void set_ramp_up_time_value(bool draw = true);
@@ -62,6 +64,7 @@ private:
     int scale_ = 0;
     int offset_ = 0;
     int vdac_ = 0;
+    int peak_ = 255; // Of MAIN DAC during ramp, limited by maximum voltage
     int ac_ = 0;
     int ar_ = 0;
     int phase_ = 0;

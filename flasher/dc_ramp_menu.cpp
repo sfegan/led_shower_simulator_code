@@ -1,4 +1,5 @@
 #include <cmath>
+#include <cstdio>
 
 #include "board.hpp"
 #include "build_date.hpp"
@@ -43,16 +44,29 @@ void DCRampMenu::set_rc_value(bool draw)
     if(draw)draw_item_value(MIP_ROWCOL);
 }
 
+void DCRampMenu::set_vrange_value(bool draw)
+{
+    char buffer[20];
+    peak_ = board::max_main_dac(scale_, offset_);
+    snprintf(buffer, sizeof(buffer), "%.3f / %.3f",
+        board::calculate_vdist(0, scale_, offset_),
+        board::calculate_vdist(peak_, scale_, offset_));
+    menu_items_[MIP_VRANGE].set_value(buffer);
+    if(draw)draw_item_value(MIP_VRANGE);
+}
+
 void DCRampMenu::set_scale_value(bool draw) 
 { 
     menu_items_[MIP_SCALE_DAC].value = std::to_string(scale_); 
     if(draw)draw_item_value(MIP_SCALE_DAC);
+    set_vrange_value(draw);
 }
 
 void DCRampMenu::set_offset_value(bool draw) 
 { 
     menu_items_[MIP_TRIM_DAC].value = std::to_string(offset_); 
     if(draw)draw_item_value(MIP_TRIM_DAC);
+    set_vrange_value(draw);
 }
 
 void DCRampMenu::set_ramp_up_time_value(bool draw) 
@@ -142,6 +156,8 @@ std::vector<SimpleItemValueMenu::MenuItem> DCRampMenu::make_menu_items()
     menu_items.at(MIP_PHASE)       = {"Phase", 4, "OFF"};
     menu_items.at(MIP_TIME)        = {"Time (s)", 5, "0"};
     menu_items.at(MIP_VDAC)        = {"Intensity", 3, "0"};
+
+    menu_items.at(MIP_VRANGE)      = {"Vmin and Vmax, VDIST at start and peak (V)", 15, ""};
 
     menu_items.at(MIP_ROWCOL)      = {"Cursors : Change column & row", 3, "A1"};
     menu_items.at(MIP_SCALE_DAC)   = {"</s/>   : Ramp scale", 3, "0"};
@@ -280,7 +296,7 @@ bool DCRampMenu::process_timer(bool controller_is_connected, int& return_code, a
         if (time_ < ramp_up_time_*100){
             phase_ = 1;
             set_phase_value();
-            vdac_ = (255 / (ramp_up_time_*100)) * time_;
+            vdac_ = (peak_ / (ramp_up_time_*100)) * time_;
             board::set_dac_bus(vdac_);
             set_vdac_value();
         }
@@ -288,7 +304,7 @@ bool DCRampMenu::process_timer(bool controller_is_connected, int& return_code, a
         if (ramp_up_time_*100 <= time_ and time_ <= ramp_up_time_*100 + ramp_hold_time_*100){
             phase_ = 2;
             set_phase_value();
-            vdac_ = 255;
+            vdac_ = peak_;
             board::set_dac_bus(vdac_);
             set_vdac_value();
         }
@@ -296,7 +312,7 @@ bool DCRampMenu::process_timer(bool controller_is_connected, int& return_code, a
         if (ramp_up_time_*100 + ramp_hold_time_*100 < time_ and ramp_up_time_*100 + ramp_hold_time_*100 + ramp_down_time_*100 > time_){
             phase_ = 3;
             set_phase_value();
-            vdac_ = (-255 / (ramp_down_time_*100)) * (time_ - (ramp_up_time_*100 + ramp_hold_time_*100)) + 255;
+            vdac_ = (-peak_ / (ramp_down_time_*100)) * (time_ - (ramp_up_time_*100 + ramp_hold_time_*100)) + peak_;
             board::set_dac_bus(vdac_);
             set_vdac_value();
         }

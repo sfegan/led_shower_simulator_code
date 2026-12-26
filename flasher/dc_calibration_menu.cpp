@@ -73,11 +73,7 @@ std::vector<SimpleItemValueMenu::MenuItem> DCCalibrationMenu::make_menu_items()
 
 int DCCalibrationMenu::last_main() const
 {
-    int main = (255/increment_)*increment_;
-    while(main > 0 and board::calculate_vdist(main, scale_, trim_) > board::MAX_LINEAR_VDIST) {
-        main -= increment_;
-    }
-    return main;
+    return (board::max_main_dac(scale_, trim_)/increment_)*increment_;
 }
 
 void DCCalibrationMenu::set_progress_values(bool draw)
