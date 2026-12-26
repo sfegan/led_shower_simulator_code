@@ -17,7 +17,7 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | Function | State |
 |---|---|
 | Manual control of every line on the board | Working |
-| DC ("star") mode on one pixel, with ramp up and down | Working |
+| DC ("star") mode on one pixel, at a steady level or with ramp up and down | Working |
 | Programming the delay of one pixel, and test triggers | Working |
 | Saving settings to flash | Working |
 | Automatic charge-and-fire of a pixel | Not written yet |
@@ -59,6 +59,33 @@ make -C build/rp2040 -j4
 This makes `build/rp2040/flasher/flasher.uf2`. For the Pico 2 replace `rp2040`
 with `rp2350` throughout.
 
+## Running without a board
+
+The emulator runs the firmware in a terminal on a Mac or Linux computer. It
+needs only CMake and a C++ compiler, not the Pico SDK or a Pico:
+
+```sh
+cmake -S emulator -B build/emulator
+make -C build/emulator -j4
+build/emulator/flasher_emulator
+```
+
+The menus work as on the Pico. **Press Ctrl-] to quit.** To see what the board
+would do, such as which pixel is lit and at what voltage, run this in a second
+terminal:
+
+```sh
+tail -F build/emulator/flasher_emulator.log
+```
+
+Saved settings are kept in `build/emulator/flasher_emulator.flash`. Delete it to
+return to the default settings.
+
+The model of the board is ideal. It has no settling times, diode voltage drops
+or leakage, and does not calculate LED current or brightness. The temperature is
+fixed, and the event generator is not included. It is useful for trying the
+menus and checking control sequences, but not for checking timing.
+
 ## Connecting
 
 Use any terminal program that understands ANSI escape codes, for example on
@@ -77,12 +104,22 @@ Keys are case sensitive in places, as shown in the menus.
 
 | Key | Action |
 |---|---|
-| `e` | Engineering menu |
-| `r` | Ramp menu (DC mode) |
-| `s` | SPI test menu (delay lines) |
+| `b` | Board calibration and test menu |
+| `d` | DC star mode menu |
+| `p` | Pulsed mode menu (empty for now) |
 | `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
 | Ctrl-w | Save settings to flash |
 | Ctrl-b | Reboot (press and hold). Works in all menus |
+
+The menus are arranged as follows:
+
+* Board calibration and test (`b`)
+  * Engineering menu (`e`)
+  * SPI test menu (`s`)
+  * DC star mode calibration (`d`)
+* DC star mode (`d`)
+  * Single channel ramp (`r`)
+* Pulsed mode (`p`)
 
 Pixels are shown as a row letter `A`–`P` and a column number `0`–`15`. The cell
 number printed on the board is 16 × row + column + 1, counting rows from zero,
@@ -105,7 +142,35 @@ were set when you leave the menu.
 | `L` | LED on the Pico |
 | `m` | Show the temperature of the Pico |
 
-### Ramp menu
+### SPI test menu
+
+| Key | Action |
+|---|---|
+| `<` `>` `d` | Decrease, increase or set the delay (0–255) |
+| `P` | Program the delay into the selected pixel |
+| `T` | Send one trigger |
+| `A` | Send triggers continuously at 10 Hz |
+
+### DC star mode calibration
+
+Lights one pixel **continuously** at a steady level, for example to measure the
+LED current or brightness as a function of voltage.
+
+| Key | Action |
+|---|---|
+| Cursors | Change pixel. If the light is on, it moves to the new pixel |
+| `L` | Light on or off |
+| `v` | Set `VDIST` in volts. MAIN is set to the nearest step |
+| `<` `>` `m` `z` | Decrease, increase, set or zero MAIN |
+| `s` | SCALE: sets the step size of MAIN, which is shown in mV |
+| `-` `+` `t` | TRIM: voltage when MAIN is zero |
+
+The menu shows `VDIST` calculated from the DACs, not measured, and refuses
+settings above 11.5 V. It also shows the time since the light was turned on or
+the level changed, as the brightness takes some seconds to stabilise while the
+LED warms up. The light is turned off on leaving the menu.
+
+### Single channel ramp
 
 Lights one pixel **continuously**: the brightness rises, holds and falls again.
 
@@ -119,15 +184,6 @@ Lights one pixel **continuously**: the brightness rises, holds and falls again.
 The LED only starts to conduct at about 6–7 V, so the offset should be set close
 to that, for example 160 (6.25 V). With the initial scale and offset of zero
 there is no light. See the limits below.
-
-### SPI test menu
-
-| Key | Action |
-|---|---|
-| `<` `>` `d` | Decrease, increase or set the delay (0–255) |
-| `P` | Program the delay into the selected pixel |
-| `T` | Send one trigger |
-| `A` | Send triggers continuously at 10 Hz |
 
 ## How the board is controlled
 
@@ -146,7 +202,8 @@ VDIST = 10 V × (SCALE/256 × MAIN/256 + TRIM/256)
 | TRIM | Offset, to avoid using the range of MAIN below the LED threshold |
 
 **The voltage stops following this formula at about 11.5 V**, although the DACs
-can ask for almost 20 V. The firmware does not limit it yet.
+can ask for almost 20 V. Only the DC star mode
+calibration menu enforces this limit.
 
 ### Flashing a pixel
 
@@ -192,8 +249,9 @@ loaded, but nothing is turned on.
 
 ## Saved settings
 
-Ctrl-w in the main menu saves the ramp settings (scale, offset and times), which
-are loaded again at startup. It turns off the trigger and the DAC voltage
+Ctrl-w in the main menu saves the settings of the single channel ramp (scale,
+offset and times) and DC star mode calibration (MAIN, SCALE and TRIM), which are
+loaded again at startup. It turns off the trigger and the DAC voltage
 distribution first, as the Pico stops for some tens of milliseconds while
 writing.
 
@@ -210,7 +268,8 @@ Installing new firmware does not normally erase them.
 | `flasher/board.*` | **All control of the board**: DACs, pixel selection, trigger, delay lines |
 | `flasher/*_menu.*` | The menus described above |
 | `flasher/event_*`, `flasher/set_charges.pio` | Early version of an event generator. Never started, and does not match the current board. To be replaced |
-| `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/reboot_menu.*` | Text menu system |
+| `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
+| `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
 | `common/saved_state.*` | Storage of settings in flash |
 | `common/build_date.*` | Finds the most recent build date of all the files, shown in the main menu |
 
@@ -220,11 +279,11 @@ Guidelines:
   so that sequences and timing are defined in one place.
 * `common/` is shared with another project, `led_array`, by copying. It should
   not depend on anything specific to the flasher.
-* To add a menu, derive from `SimpleItemValueMenu` and open it from
-  `MainMenu::process_key_press`. `spi_test_menu.*` is a short example.
+* To add a menu, derive from `SimpleItemValueMenu`, make it a member of
+  `MainMenu`, and add it to one of the `SubMenu` lists in the `MainMenu`
+  constructor. `spi_test_menu.*` is a short example.
 * To save its settings, a menu must also derive from
-  `SavedStateSupplierConsumer`, be a member of `MainMenu`, and be registered in
-  the `MainMenu` constructor. `dc_ramp_menu.*` is an example. Change the version
+  `SavedStateSupplierConsumer` and be registered in the `MainMenu` constructor. `dc_ramp_menu.*` is an example. Change the version
   number if the meaning of the saved values changes.
 
 ## Licence
