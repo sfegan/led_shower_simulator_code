@@ -32,6 +32,9 @@ private:
         MIP_RESET_BOARD,
         MIP_SAVE,
         MIP_REBOOT,
+#ifdef FLASHER_EMULATOR
+        MIP_QUIT_EMULATOR,
+#endif
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST
     };
 

@@ -22,12 +22,16 @@ namespace {
 
 std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
-    menu_items.at(MIP_BOARD_TEST)  = {"b       : Board calibration and test menu", 0, ""};
+    menu_items.at(MIP_BOARD_TEST)  = {"C       : Board calibration and test menu", 0, ""};
     menu_items.at(MIP_DC_STAR)     = {"d       : DC star mode menu", 0, ""};
     menu_items.at(MIP_PULSED)      = {"p       : Pulsed mode menu", 0, ""};
     menu_items.at(MIP_RESET_BOARD) = {"i       : Reinitialise board (outputs off, zero DACs and delays)", 0, ""};
     menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings to flash", 0, ""};
     menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
+#ifdef FLASHER_EMULATOR
+    // The key is handled by the emulator itself, so it works in all menus
+    menu_items.at(MIP_QUIT_EMULATOR) = {"Ctrl-]  : Quit emulator", 0, ""};
+#endif
     return menu_items;
 }
 
@@ -57,8 +61,7 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
 {
     switch(key) {
-    case 'B':
-    case 'b':
+    case 'C': // Upper case only, so that it must be deliberate
         board_test_menu_.event_loop();
         this->redraw();
         break;

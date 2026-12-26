@@ -20,6 +20,7 @@ list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/event_[a-z]+\\.cpp$")
 add_executable(flasher_emulator ${FIRMWARE_SOURCES}
         pico_emulator.cpp board_model.cpp event_dispatcher_stub.cpp)
 target_include_directories(flasher_emulator PRIVATE include . ${COMMON} ${FLASHER})
+target_compile_definitions(flasher_emulator PRIVATE FLASHER_EMULATOR)
 target_compile_options(flasher_emulator PRIVATE -Wall -Wno-format -Wno-deprecated-declarations)
 
 # The emulator has its own main(), which calls that of the firmware

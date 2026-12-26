@@ -104,7 +104,7 @@ Keys are case sensitive in places, as shown in the menus.
 
 | Key | Action |
 |---|---|
-| `b` | Board calibration and test menu |
+| `C` | Board calibration and test menu (upper case only, to avoid opening it by accident) |
 | `d` | DC star mode menu |
 | `p` | Pulsed mode menu (empty for now) |
 | `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
@@ -113,7 +113,7 @@ Keys are case sensitive in places, as shown in the menus.
 
 The menus are arranged as follows:
 
-* Board calibration and test (`b`)
+* Board calibration and test (`C`)
   * Engineering menu (`e`)
   * SPI test menu (`s`)
   * DC star mode calibration (`d`)
