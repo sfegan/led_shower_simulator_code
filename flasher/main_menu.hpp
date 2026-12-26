@@ -45,10 +45,10 @@ private:
     EngineeringMenu engineering_menu_;
     SPItestMenu spi_test_menu_;
     DCCalibrationMenu dc_calibration_menu_;
-    DCLevelMenu dc_level_menu_;
     SubMenu board_test_menu_;
 
     // DC star mode
+    DCLevelMenu dc_level_menu_;
     DCRampMenu dc_ramp_menu_;
     SubMenu dc_star_menu_;
 

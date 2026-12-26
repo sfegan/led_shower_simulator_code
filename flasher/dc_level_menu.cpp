@@ -20,7 +20,7 @@ namespace {
 }
 
 DCLevelMenu::DCLevelMenu() :
-    SimpleItemValueMenu(make_menu_items(), "DC star mode steady level")
+    SimpleItemValueMenu(make_menu_items(), "Single channel fixed level")
 {
     set_values(false);
 }

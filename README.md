@@ -17,7 +17,7 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | Function | State |
 |---|---|
 | Manual control of every line on the board | Working |
-| DC ("star") mode on one pixel, at a steady level or with ramp up and down | Working |
+| DC ("star") mode on one pixel, at a fixed level or with ramp up and down | Working |
 | Programming the delay of one pixel, and test triggers | Working |
 | Saving settings to flash | Working |
 | Automatic charge-and-fire of a pixel | Not written yet |
@@ -118,8 +118,8 @@ The menus are arranged as follows:
   * Engineering menu (`E`)
   * SPI test menu (`S`)
   * DC star mode calibration (`D`)
-  * DC star mode steady level (`L`)
 * DC star mode (`d`)
+  * Single channel fixed level (`f`)
   * Single channel ramp (`r`)
 * Pulsed mode (`p`)
 
@@ -184,16 +184,16 @@ For each step:
 Times are accurate to about 10–20 ms. The scan ends early if the next step would
 exceed 11.5 V. The menu shows the voltages of the first and last steps (Vmin and
 Vmax) and the step between them (Vstep), calculated from the settings. To hold one level
-indefinitely use the steady level menu. Settings cannot be
+indefinitely use the single channel fixed level menu, under DC star mode. Settings cannot be
 changed during a scan. If the terminal is disconnected the scan continues.
 
 The logger pulse is 3.3 V, active high and 10 ms long, on GPIO 22 (pin 4 of
 connector J3, with ground on pin 1). The pin is an input except during a scan
 with the pulse turned on, or when turned on in the engineering menu.
 
-### DC star mode steady level
+### Single channel fixed level
 
-Lights one pixel **continuously** at a steady level, for example to measure the
+Lights one pixel **continuously** at a fixed level, for example to measure the
 LED current or brightness as a function of voltage.
 
 | Key | Action |
@@ -243,7 +243,7 @@ VDIST = 10 V × (SCALE/256 × MAIN/256 + TRIM/256)
 
 **The voltage stops following this formula at about 11.5 V**, although the DACs
 can ask for almost 20 V. Only the DC star mode
-calibration and steady level menus enforce this limit.
+calibration and fixed level menus enforce this limit.
 
 ### Flashing a pixel
 
@@ -290,8 +290,8 @@ loaded, but nothing is turned on.
 ## Saved settings
 
 Ctrl-w in the main menu saves the settings of the single channel ramp (scale,
-offset and times), DC star mode calibration (everything except the pixel) and DC
-star mode steady level (MAIN, SCALE and TRIM), which are loaded again at startup. It turns off the trigger and the DAC voltage
+offset and times), DC star mode calibration (everything except the pixel) and
+single channel fixed level (MAIN, SCALE and TRIM), which are loaded again at startup. It turns off the trigger and the DAC voltage
 distribution first, as the Pico stops for some tens of milliseconds while
 writing.
 

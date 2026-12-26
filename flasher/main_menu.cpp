@@ -43,9 +43,9 @@ MainMenu::MainMenu():
     board_test_menu_("Board calibration and test", {
         {'E', "Engineering menu", &engineering_menu_},
         {'S', "SPI test menu", &spi_test_menu_},
-        {'D', "DC star mode calibration", &dc_calibration_menu_},
-        {'L', "DC star mode steady level", &dc_level_menu_}}),
+        {'D', "DC star mode calibration", &dc_calibration_menu_}}),
     dc_star_menu_("DC star mode", {
+        {'f', "Single channel fixed level", &dc_level_menu_},
         {'r', "Single channel ramp", &dc_ramp_menu_}}),
     pulsed_menu_("Pulsed mode", {})
 {
