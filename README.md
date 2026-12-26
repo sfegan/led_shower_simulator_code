@@ -21,7 +21,8 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | Programming the delay of one pixel, and test triggers | Working |
 | Saving settings to flash | Working |
 | Automatic charge-and-fire of a pixel | Not written yet |
-| Calibration | Not written yet |
+| Scan of DAC values for calibration of DC mode | Working, but results are not used yet |
+| Calibration of pulsed mode | Not written yet |
 | Images of many pixels, event sequences | Not written yet |
 
 "Working" means that it builds and passes tests on a simulated Pico. The
@@ -104,7 +105,7 @@ Keys are case sensitive in places, as shown in the menus.
 
 | Key | Action |
 |---|---|
-| `C` | Board calibration and test menu (upper case only, to avoid opening it by accident) |
+| `C` | Board calibration and test menu |
 | `d` | DC star mode menu |
 | `p` | Pulsed mode menu (empty for now) |
 | `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
@@ -114,12 +115,16 @@ Keys are case sensitive in places, as shown in the menus.
 The menus are arranged as follows:
 
 * Board calibration and test (`C`)
-  * Engineering menu (`e`)
-  * SPI test menu (`s`)
-  * DC star mode calibration (`d`)
+  * Engineering menu (`E`)
+  * SPI test menu (`S`)
+  * DC star mode calibration (`D`)
+  * DC star mode steady level (`L`)
 * DC star mode (`d`)
   * Single channel ramp (`r`)
 * Pulsed mode (`p`)
+
+The calibration and test menus open only with **capital letters**, as a reminder
+that they control the board directly.
 
 Pixels are shown as a row letter `A`–`P` and a column number `0`–`15`. The cell
 number printed on the board is 16 × row + column + 1, counting rows from zero,
@@ -152,6 +157,39 @@ were set when you leave the menu.
 | `A` | Send triggers continuously at 10 Hz |
 
 ### DC star mode calibration
+
+Scans the MAIN DAC from 0 to 255 with one pixel in DC mode, so that the LED
+current or brightness can be measured at each step. SCALE and TRIM stay fixed.
+For each step:
+
+1. The light is off for a time (`o`).
+2. Optionally (`f`), the pixel is charged to 8 V just before the end of this
+   time. It then **flashes** about 10 µs before the light comes on. A camera can
+   use the flash to identify the start of the step.
+3. The light is on, at the level for this step, for a time (`h`).
+4. Optionally (`l`), while the light is on, a **pulse is sent to a data logger**
+   after a delay (`w`), which allows the light to stabilise first.
+
+| Key | Action |
+|---|---|
+| Cursors | Select pixel |
+| `s` `t` | Set the SCALE and TRIM DACs |
+| `n` | Increment of MAIN at each step |
+| `h` `o` | Times with the light on and off at each step, in seconds |
+| `l` `w` | Logger pulse on or off, and its delay after the light comes on |
+| `f` | Flash on or off |
+| `E` | Start or stop |
+
+Times are accurate to about 10–20 ms. The scan ends early if the next step would
+exceed 11.5 V; the last value of MAIN is shown in the menu. To hold one level
+indefinitely use the steady level menu. Settings cannot be
+changed during a scan. If the terminal is disconnected the scan continues.
+
+The logger pulse is 3.3 V, active high and 10 ms long, on GPIO 22 (pin 4 of
+connector J3, with ground on pin 1). The pin is an input except during a scan
+with the pulse turned on.
+
+### DC star mode steady level
 
 Lights one pixel **continuously** at a steady level, for example to measure the
 LED current or brightness as a function of voltage.
@@ -203,7 +241,7 @@ VDIST = 10 V × (SCALE/256 × MAIN/256 + TRIM/256)
 
 **The voltage stops following this formula at about 11.5 V**, although the DACs
 can ask for almost 20 V. Only the DC star mode
-calibration menu enforces this limit.
+calibration and steady level menus enforce this limit.
 
 ### Flashing a pixel
 
@@ -237,7 +275,7 @@ chip and will need calibration.
 | 18, 19 | `SPI_CLK_PIN`, `SPI_DOUT_PIN` | Delay line clock and data |
 | 20 | `SPI_COL_EN_PIN` | Enable the delay line of the selected pixel |
 | 21 | `SPI_ALL_EN_PIN` | Enable all delay lines |
-| 22 | `SPARE_PIN` | Not used |
+| 22 | `SPARE_PIN` | Pulse to external data logger |
 | 26 | `DAC_WR_PIN` | DAC write |
 | 27, 28 | `DAC_SEL_BASE_PIN` | DAC selection |
 
@@ -250,8 +288,8 @@ loaded, but nothing is turned on.
 ## Saved settings
 
 Ctrl-w in the main menu saves the settings of the single channel ramp (scale,
-offset and times) and DC star mode calibration (MAIN, SCALE and TRIM), which are
-loaded again at startup. It turns off the trigger and the DAC voltage
+offset and times), DC star mode calibration (everything except the pixel) and DC
+star mode steady level (MAIN, SCALE and TRIM), which are loaded again at startup. It turns off the trigger and the DAC voltage
 distribution first, as the Pico stops for some tens of milliseconds while
 writing.
 

@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "dc_calibration_menu.hpp"
+#include "dc_level_menu.hpp"
 #include "dc_ramp_menu.hpp"
 #include "engineering_menu.hpp"
 #include "menu.hpp"
@@ -44,6 +45,7 @@ private:
     EngineeringMenu engineering_menu_;
     SPItestMenu spi_test_menu_;
     DCCalibrationMenu dc_calibration_menu_;
+    DCLevelMenu dc_level_menu_;
     SubMenu board_test_menu_;
 
     // DC star mode

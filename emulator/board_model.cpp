@@ -51,6 +51,9 @@ void BoardModel::update(uint32_t gpio)
     update_dacs(gpio);
     update_delay_lines(gpio);
     update_pixels(gpio);
+    if(is_on(gpio, SPARE_PIN) and not is_on(gpio_, SPARE_PIN)) {
+        log("Logger pulse");
+    }
     gpio_ = gpio;
 }
 

@@ -57,6 +57,7 @@ void set_dac_bus(int value);
 void select_dac(DAC dac);
 void set_dac_write(bool on);        // DAC follows the bus while this is on
 void write_dac(DAC dac, int value); // Select DAC and latch value into it
+void write_all_dacs(int main, int scale, int trim);
 
 // Voltages of the DAC chain:
 //   VDIST = DAC_REFERENCE x (SCALE/256 x MAIN/256 + TRIM/256)
@@ -74,11 +75,17 @@ constexpr float calculate_vdist(int main, int scale, int trim) {
 void set_dac_enable(bool on);       // Connect VDIST to the selected pixel
 void set_trigger(bool on);
 void pulse_trigger();
+void charge_pixel();                // Using present DAC values. Trigger must be off
 
 // Light the LED of the selected pixel continuously, using the present DAC
 // values, by holding the trigger on while connecting the pixel
 void start_dc();
 void stop_dc();
+
+// ---- Output to external data logger, on the spare GPIO ----
+
+void enable_logger_output(bool on); // Pin is an input when not enabled
+void set_logger_output(bool on);
 
 // ---- Delay lines ----
 

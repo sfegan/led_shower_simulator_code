@@ -7,8 +7,12 @@
 #include "menu.hpp"
 #include "saved_state.hpp"
 
-// Light one pixel at a steady level, set as a voltage or through the individual
-// DACs, e.g. to measure the LED current or brightness as a function of voltage
+// Scan the MAIN DAC with one pixel in DC mode, turning the light off between
+// steps, so that the LED current or brightness can be measured at each step.
+//
+// Optionally, for each step, a pulse is sent to an external data logger while
+// the light is on, and a bright flash is made just before the light comes on,
+// so that the steps can be identified in the data of a camera.
 class DCCalibrationMenu: public SimpleItemValueMenu, public SavedStateSupplierConsumer {
 public:
     DCCalibrationMenu();
@@ -26,36 +30,57 @@ public:
 
 private:
     enum MenuItemPositions {
-        MIP_VDIST,
-        MIP_STEP,
-        MIP_ON_TIME,
-        MIP_ROWCOL,
-        MIP_VOLTAGE,
+        MIP_PHASE,
         MIP_MAIN,
+        MIP_VDIST,
+        MIP_TIME_LEFT,
+        MIP_ROWCOL,
         MIP_SCALE,
         MIP_TRIM,
-        MIP_ZERO,
-        MIP_LIGHT,
+        MIP_INCREMENT,
+        MIP_ON_TIME,
+        MIP_OFF_TIME,
+        MIP_LOGGER,
+        MIP_LOGGER_DELAY,
+        MIP_FLASH,
+        MIP_SCAN,
         MIP_EXIT,
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST
     };
 
+    enum Phase { PHASE_IDLE, PHASE_OFF, PHASE_ON };
+
     static std::vector<MenuItem> make_menu_items();
 
-    void set_values(bool draw = true);
-    void set_on_time_value(bool draw = true);
+    void set_progress_values(bool draw = true);
+    void set_setting_values(bool draw = true);
 
-    // Change the DACs, unless the voltage would be too high
-    bool change_dacs(int main, int scale, int trim);
-    void write_dacs();
-    void set_light(bool on);
+    int last_main() const; // Last step of scan, limited by maximum voltage
+    void start_scan();
+    void stop_scan();
+    void start_step();
+    void finish_step();
+    void update_scan();
+    void change_float_setting(float& setting, float min, float max, int iitem);
 
+    // Settings
     int row_ = 0;
     int col_ = 0;
+    int scale_ = 128;
+    int trim_ = 140;
+    int increment_ = 1;
+    float on_time_ = 1.0;       // Seconds
+    float off_time_ = 0.5;
+    bool logger_ = false;
+    float logger_delay_ = 0.5;  // From light on to logger pulse
+    bool flash_ = false;
+
+    // Progress of scan
+    Phase phase_ = PHASE_IDLE;
     int main_ = 0;
-    int scale_ = 128;   // Steps of 19.5mV
-    int trim_ = 140;    // 5.5V, a little below where LEDs start to conduct
-    bool light_ = false;
-    absolute_time_t light_on_time_ = {};
+    absolute_time_t phase_start_ = {};
+    absolute_time_t logger_start_ = {};
+    bool logger_sent_ = false;
+    bool logger_high_ = false;
     unsigned heartbeat_timer_count_ = 0;
 };

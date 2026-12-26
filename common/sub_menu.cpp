@@ -38,7 +38,7 @@ bool SubMenu::process_key_press(int key, int key_count, int& return_code,
 {
     int lower_key = (key >= 'A' and key <= 'Z') ? std::tolower(key) : key;
     for(const auto& entry : entries_) {
-        if(lower_key == entry.key) {
+        if(key == entry.key or lower_key == entry.key) {
             entry.menu->event_loop();
             this->redraw();
             return true;

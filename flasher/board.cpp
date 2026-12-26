@@ -32,6 +32,10 @@ namespace {
     // Time for VDIST to settle after the DACs change
     constexpr uint32_t DAC_SETTLE_US = 10;
 
+    // Time to charge a pixel. The drivers take up to about 0.3us to turn on, and
+    // the capacitor charges in well under 1us, but with a slow tail.
+    constexpr uint32_t CHARGE_US = 10;
+
     // Maximum time for the DS1124 to be ready after power is applied
     constexpr uint32_t POWER_UP_MS = 100;
 
@@ -56,6 +60,7 @@ void board::init()
     gpio_init_mask(ALL_MASK);
     gpio_clr_mask(ALL_MASK);
     gpio_set_dir_out_masked(ALL_MASK);
+    gpio_init(SPARE_PIN); // Input until needed
     sleep_ms(POWER_UP_MS);
     reset();
 }
@@ -138,6 +143,16 @@ void board::write_dac(DAC dac, int value)
     wait_us(SETTLE_US);
 }
 
+void board::write_all_dacs(int main, int scale, int trim)
+{
+    // Zero MAIN while changing the others, so that VDIST never exceeds both its
+    // old and new values
+    write_dac(DAC::MAIN, 0);
+    write_dac(DAC::SCALE, scale);
+    write_dac(DAC::TRIM, trim);
+    write_dac(DAC::MAIN, main);
+}
+
 void board::set_dac_enable(bool on)
 {
     gpio_put(DAC_EN_PIN, on);
@@ -153,6 +168,26 @@ void board::pulse_trigger()
     set_trigger(true);
     wait_us(TRIGGER_US);
     set_trigger(false);
+}
+
+void board::charge_pixel()
+{
+    wait_us(DAC_SETTLE_US);
+    set_dac_enable(true);
+    wait_us(CHARGE_US);
+    set_dac_enable(false);
+    wait_us(SETTLE_US);
+}
+
+void board::enable_logger_output(bool on)
+{
+    gpio_put(SPARE_PIN, false);
+    gpio_set_dir(SPARE_PIN, on ? GPIO_OUT : GPIO_IN);
+}
+
+void board::set_logger_output(bool on)
+{
+    gpio_put(SPARE_PIN, on);
 }
 
 void board::start_dc()

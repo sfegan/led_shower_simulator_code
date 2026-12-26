@@ -32,6 +32,7 @@ inline bool stdio_usb_connected() { return true; }
 
 #define PICO_DEFAULT_LED_PIN 25
 #define GPIO_OUT true
+#define GPIO_IN false
 
 uint32_t gpio_get_all();
 void gpio_put_masked(uint32_t mask, uint32_t value);

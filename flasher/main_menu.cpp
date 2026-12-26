@@ -38,16 +38,20 @@ std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
 MainMenu::MainMenu():
     SimpleItemValueMenu(make_menu_items(), std::string("LLR flasher : Main menu (Build ")+BuildDate::latest_build_date+")"),
     SavedStateManager(APPLICATION_ID),
+    // Keys for calibration and test menus are upper case, as a reminder that they
+    // control the board directly
     board_test_menu_("Board calibration and test", {
-        {'e', "Engineering menu", &engineering_menu_},
-        {'s', "SPI test menu", &spi_test_menu_},
-        {'d', "DC star mode calibration", &dc_calibration_menu_}}),
+        {'E', "Engineering menu", &engineering_menu_},
+        {'S', "SPI test menu", &spi_test_menu_},
+        {'D', "DC star mode calibration", &dc_calibration_menu_},
+        {'L', "DC star mode steady level", &dc_level_menu_}}),
     dc_star_menu_("DC star mode", {
         {'r', "Single channel ramp", &dc_ramp_menu_}}),
     pulsed_menu_("Pulsed mode", {})
 {
     timer_interval_us_ = 1000000; // 1Hz
     add_saved_state_supplier(&dc_calibration_menu_);
+    add_saved_state_supplier(&dc_level_menu_);
     add_saved_state_supplier(&dc_ramp_menu_);
     load_state(); // Menus keep their default values if there is nothing to load
 }
