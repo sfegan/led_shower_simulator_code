@@ -1,25 +1,232 @@
-# Build instructions (RP2040)
+# LED shower simulator firmware
 
-You can build the UF2 package to install on the Rasperberry Pi Pico using the instructions below, having first installed the SDK. Alternatively the package is built automatically by a Github Action and made available as an Artifact, which you can download and install by skipping directly to step 7.
+Raspberry Pi Pico firmware for a fast LED flasher that simulates the light of
+air showers, used to test fast cameras such as those of Cherenkov telescopes.
 
-1. mkdir build
-2. cd build
-3. export PICO_SDK_PATH=/Users/sfegan/RaspberryPi/pico/pico-sdk
-4. cmake ..
-5. cd flasher
-6. make -j4
-7. Hold button on PICO and connect USB power until device mounted in mass-storage mode
-8. cp flasher.uf2 /Volumes/RPI-RP2
-9. screen /dev/tty.usbmodem141101
+The flasher board has a 16 × 16 array of blue LEDs. Each pixel has its own
+programmable **amplitude**, the voltage stored on a small capacitor, and its
+own programmable **delay**, from an 8-bit delay line with steps of 0.25 ns. A
+single trigger fires the whole array. A DC mode can instead light one LED
+continuously, to simulate a star. The board design is in a separate
+repository.
 
-# Build instructions (RP2350)
+The firmware is controlled through a text menu over the Pico's USB serial port.
 
-1. mkdir build
-2. cd build
-3. export PICO_SDK_PATH=/Users/sfegan/RaspberryPi/pico/pico-sdk
-4. cmake -DPICO_PLATFORM=rp2350 ..
-5. cd flasher
-6. make -j4
-7. Hold button on PICO and connect USB power until device mounted in mass-storage mode
-8. cp flasher.uf2 /Volumes/RP2350
-9. screen /dev/tty.usbmodem141101
+## Status
+
+| Function | State |
+|---|---|
+| Manual control of every line on the board | Working |
+| DC ("star") mode on one pixel, with ramp up and down | Working |
+| Programming the delay of one pixel, and test triggers | Working |
+| Saving settings to flash | Working |
+| Automatic charge-and-fire of a pixel | Not written yet |
+| Calibration | Not written yet |
+| Images of many pixels, event sequences | Not written yet |
+
+"Working" means that it builds and passes tests on a simulated Pico. The
+current version has not been tested on the board.
+
+## Installing
+
+Ready-built files are attached to the GitHub releases of this repository, which
+are updated automatically on each push to `main`:
+
+| Board | File | Drive name |
+|---|---|---|
+| Pico, Pico H (RP2040) | `flasher-rp2040.uf2` | `RPI-RP2` |
+| Pico 2 (RP2350) | `flasher-rp2350.uf2` | `RP2350` |
+
+1. Hold down the BOOTSEL button on the Pico while connecting it to USB.
+2. Copy the UF2 file to the drive that appears. The Pico restarts by itself.
+
+The flasher board keeps the Pico switched off unless the board's +5 V supply is
+present, so when the Pico is plugged into the board, **USB power alone is not
+enough**.
+
+## Building
+
+You need CMake, the `arm-none-eabi` GCC toolchain and the
+[Pico SDK](https://github.com/raspberrypi/pico-sdk) with its submodules. The
+firmware has been built with version 2.2.0 of the SDK.
+
+```sh
+export PICO_SDK_PATH=/path/to/pico-sdk
+cmake -S . -B build/rp2040 -DPICO_PLATFORM=rp2040 -DCMAKE_BUILD_TYPE=Release
+make -C build/rp2040 -j4
+```
+
+This makes `build/rp2040/flasher/flasher.uf2`. For the Pico 2 replace `rp2040`
+with `rp2350` throughout.
+
+## Connecting
+
+Use any terminal program that understands ANSI escape codes, for example on
+macOS:
+
+```sh
+screen /dev/tty.usbmodem*
+```
+
+The menu adapts to the size of the terminal window. Press Ctrl-l to redraw it.
+Keys are case sensitive in places, as shown in the menus.
+
+## Menus
+
+### Main menu
+
+| Key | Action |
+|---|---|
+| `e` | Engineering menu |
+| `r` | Ramp menu (DC mode) |
+| `s` | SPI test menu (delay lines) |
+| `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
+| Ctrl-w | Save settings to flash |
+| Ctrl-b | Reboot (press and hold). Works in all menus |
+
+Pixels are shown as a row letter `A`–`P` and a column number `0`–`15`. The cell
+number printed on the board is 16 × row + column + 1, counting rows from zero,
+so `A0` is cell 1, `B0` is cell 17 and `P15` is cell 256. The cursor keys, Home,
+End, Page Up and Page Down select the pixel.
+
+### Engineering menu
+
+Direct control of each line, for debugging the board. The lines stay as they
+were set when you leave the menu.
+
+| Key | Action |
+|---|---|
+| `<` `>` `S` `Z` | Decrease, increase, set or zero the value on the DAC bus |
+| `C` | Select the DAC: MAIN, SCALE or TRIM |
+| `W` | DAC write enable. The selected DAC follows the bus while on, and keeps its value when turned off |
+| `V` | DAC voltage distribution: connects the voltage to the selected pixel |
+| `T`, `P` | Toggle or pulse the trigger |
+| `K` `D` `R` `A` | SPI clock, data, row/column enable and all enable |
+| `L` | LED on the Pico |
+| `m` | Show the temperature of the Pico |
+
+### Ramp menu
+
+Lights one pixel **continuously**: the brightness rises, holds and falls again.
+
+| Key | Action |
+|---|---|
+| `<` `>` `s` | SCALE: how far the voltage rises above the offset |
+| `-` `+` `o` | TRIM: voltage at the start and end of the ramp |
+| `u` `h` `d` | Times to ramp up, hold and ramp down, in seconds |
+| `E` | Start or stop |
+
+The LED only starts to conduct at about 6–7 V, so the offset should be set close
+to that, for example 160 (6.25 V). With the initial scale and offset of zero
+there is no light. See the limits below.
+
+### SPI test menu
+
+| Key | Action |
+|---|---|
+| `<` `>` `d` | Decrease, increase or set the delay (0–255) |
+| `P` | Program the delay into the selected pixel |
+| `T` | Send one trigger |
+| `A` | Send triggers continuously at 10 Hz |
+
+## How the board is controlled
+
+### Amplitude
+
+Three 8-bit DACs set the voltage `VDIST` that charges the selected pixel:
+
+```
+VDIST = 10 V × (SCALE/256 × MAIN/256 + TRIM/256)
+```
+
+| DAC | Purpose |
+|---|---|
+| MAIN | Amplitude |
+| SCALE | Full scale of MAIN |
+| TRIM | Offset, to avoid using the range of MAIN below the LED threshold |
+
+**The voltage stops following this formula at about 11.5 V**, although the DACs
+can ask for almost 20 V. The firmware does not limit it yet.
+
+### Flashing a pixel
+
+1. Select the pixel, and set the DACs to the voltage required.
+2. Turn DAC voltage distribution on, then off, to charge the pixel.
+3. Raise the trigger. After its programmed delay the pixel flashes and is left
+   discharged. It must be charged again before each flash.
+
+The trigger must be low while pixels are charging. If it is high then the LED is
+lit continuously, which is how DC mode works. A pixel can only be charged
+upwards: to lower its voltage, discharge it first with a trigger.
+
+The capacitor is small (150 pF), so its charge leaks away. The trigger should
+follow soon after charging, which cannot be done reliably by hand from the
+engineering menu.
+
+### Delay
+
+Each step adds 0.25 ns to a minimum delay of about 20 ns. Both vary from chip to
+chip and will need calibration.
+
+### Pico pins
+
+| GPIO | Name in `flasher.hpp` | Function |
+|---|---|---|
+| 0–7 | `VDAC_BASE_PIN` | DAC data bus, bit 0 first |
+| 8–11 | `ROW_A_BASE_PIN` | Row address |
+| 12–15 | `COL_A_BASE_PIN` | Column address |
+| 16 | `DAC_EN_PIN` | Charge the selected pixel |
+| 17 | `TRIG_PIN` | Trigger |
+| 18, 19 | `SPI_CLK_PIN`, `SPI_DOUT_PIN` | Delay line clock and data |
+| 20 | `SPI_COL_EN_PIN` | Enable the delay line of the selected pixel |
+| 21 | `SPI_ALL_EN_PIN` | Enable all delay lines |
+| 22 | `SPARE_PIN` | Not used |
+| 26 | `DAC_WR_PIN` | DAC write |
+| 27, 28 | `DAC_SEL_BASE_PIN` | DAC selection |
+
+### At startup
+
+All lines are set low, so nothing can light. After 100 ms, to allow the delay
+lines to power up, all DACs and delays are set to zero. Saved settings are then
+loaded, but nothing is turned on.
+
+## Saved settings
+
+Ctrl-w in the main menu saves the ramp settings (scale, offset and times), which
+are loaded again at startup. It turns off the trigger and the DAC voltage
+distribution first, as the Pico stops for some tens of milliseconds while
+writing.
+
+Two copies are kept at the end of the flash, each with a checksum, and are
+written alternately. If power is lost during a save the previous copy is used.
+Installing new firmware does not normally erase them.
+
+## Code
+
+| Path | Contents |
+|---|---|
+| `flasher/flasher.cpp` | `main()` |
+| `flasher/flasher.hpp` | Pin assignments |
+| `flasher/board.*` | **All control of the board**: DACs, pixel selection, trigger, delay lines |
+| `flasher/*_menu.*` | The menus described above |
+| `flasher/event_*`, `flasher/set_charges.pio` | Early version of an event generator. Never started, and does not match the current board. To be replaced |
+| `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/reboot_menu.*` | Text menu system |
+| `common/saved_state.*` | Storage of settings in flash |
+| `common/build_date.*` | Finds the most recent build date of all the files, shown in the main menu |
+
+Guidelines:
+
+* Menus should use the functions in `board.hpp` rather than set pins directly,
+  so that sequences and timing are defined in one place.
+* `common/` is shared with another project, `led_array`, by copying. It should
+  not depend on anything specific to the flasher.
+* To add a menu, derive from `SimpleItemValueMenu` and open it from
+  `MainMenu::process_key_press`. `spi_test_menu.*` is a short example.
+* To save its settings, a menu must also derive from
+  `SavedStateSupplierConsumer`, be a member of `MainMenu`, and be registered in
+  the `MainMenu` constructor. `dc_ramp_menu.*` is an example. Change the version
+  number if the meaning of the saved values changes.
+
+## Licence
+
+GNU General Public License, version 3. See [LICENSE](LICENSE).
