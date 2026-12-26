@@ -88,6 +88,20 @@ fixed. Events are played with the correct intervals, but it cannot show whether 
 Pico would be fast enough. The log is limited to 2000 lines per second. It is useful for trying the
 menus and checking control sequences, but not for checking timing.
 
+## Tests
+
+The tests run on a Mac or Linux computer, also without the Pico SDK, in about 40
+seconds:
+
+```sh
+cmake -S tests -B build/tests
+make -C build/tests -j4
+ctest --test-dir build/tests -j4 --output-on-failure
+```
+
+They cover the menus, storage of settings, DC modes and events, using simulated
+hardware. They cannot test the PIO, DMA or USB of a real Pico.
+
 ## Connecting
 
 Use any terminal program that understands ANSI escape codes, for example on
@@ -359,6 +373,7 @@ Installing new firmware does not normally erase them.
 | `flasher/event_player.*` | Plays sequences with the PIO and DMA |
 | `flasher/event_dispatcher.*` | Runs the above on core 1 |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
+| `tests/` | Tests that run on a computer |
 | `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
 | `common/saved_state.*` | Storage of settings in flash |
 | `common/build_date.*` | Finds the most recent build date of all the files, shown in the main menu |
@@ -383,6 +398,55 @@ Guidelines:
 * To save its settings, a menu must also derive from
   `SavedStateSupplierConsumer` and be registered in the `MainMenu` constructor. `dc_ramp_menu.*` is an example. Change the version
   number if the meaning of the saved values changes.
+
+## To do
+
+As of December 2026 nothing since May 2025 has been run on a Pico or the board.
+
+### Check on a bare Pico
+
+- [ ] Menus work over USB, with both RP2040 and RP2350 if both will be used
+- [ ] Settings are kept after Ctrl-w and a power cycle, including after events have
+      been run, when core 1 is active. Save several times in a row, and check that
+      USB stays connected
+- [ ] Pico temperature is reasonable (`m` in the engineering menu)
+- [ ] Logger output: `G` in the engineering menu, then a calibration scan with the
+      logger on. 3.3 V pulse of 10 ms on GPIO 22 at each step
+- [ ] Event timing on a scope, with single LED events at 1 kHz. GPIO 16 (charge) is
+      high for 1 µs, ending 0.6 µs before GPIO 17 (trigger), which is high for 0.2 µs
+- [ ] Maximum event rate before the number of gaps increases, for fixed and random
+      settings and for periodic and Poisson timing
+
+### Check on the prototype board
+
+- [ ] Select "64 LED (Prototype)" in the settings menu, and save with Ctrl-w
+- [ ] `VDIST` on TP5 agrees with the menus, at a few settings
+- [ ] Each pixel lights in DC mode, and pixel names match the cells on the board
+- [ ] Delay of a pixel follows the value set in the SPI test menu, and programming
+      one pixel does not change others
+- [ ] First flashes: one fixed pixel at 100 Hz
+- [ ] Shorten the estimated times at the top of `event_sequence.cpp` if possible:
+      charging, disconnecting and DAC settling
+- [ ] Leakage of the pixel capacitors: light against time from charge to trigger
+
+### Firmware to write
+
+- [ ] Adjustable time from charge to trigger, needed for the leakage test
+- [ ] Two-pixel events: fixed or random pixels, intensities, delay between them (0 to
+      about 64 ns, the range of the DS1124) and time between events. The DS1124
+      needs 50 µs to settle, so with random delays the limit is about 17 kHz
+- [ ] Other distributions of random intensity than uniform. Use
+      `ByteDistribution::set_weights`
+- [ ] Events with many pixels, with a model for the number and their intensities
+- [ ] Table of DC calibration results for each pixel, and setting the brightness of a
+      star from it. Decide on the format after the first real scans
+- [ ] Calibration of pulsed mode: intensity and delay of each pixel
+- [ ] Reference voltage as a setting, in case the board is used with 12 V. It is now
+      fixed at 10 V in `board.hpp`
+
+### Other
+
+- [ ] Test the changes made to `led_array` in December 2026 on that hardware
 
 ## Licence
 
