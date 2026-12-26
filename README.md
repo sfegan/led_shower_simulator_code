@@ -181,7 +181,8 @@ For each step:
 | `E` | Start or stop |
 
 Times are accurate to about 10–20 ms. The scan ends early if the next step would
-exceed 11.5 V; the last value of MAIN is shown in the menu. To hold one level
+exceed 11.5 V. The menu shows the voltages of the first and last steps (Vmin and
+Vmax) and the step between them (Vstep), calculated from the settings. To hold one level
 indefinitely use the steady level menu. Settings cannot be
 changed during a scan. If the terminal is disconnected the scan continues.
 

@@ -75,7 +75,7 @@ void DCRampMenu::set_ramp_down_time_value(bool draw)
 
 void DCRampMenu::set_enable_ramp_value(bool draw) 
 { 
-    menu_items_[MIP_ENABLE_RAMP].set_onoff(enable_ramp_, ">ENABLE<", "disable");
+    menu_items_[MIP_ENABLE_RAMP].set_onoff(enable_ramp_);
     if(draw)draw_item_value(MIP_ENABLE_RAMP);
 }
 
@@ -149,7 +149,7 @@ std::vector<SimpleItemValueMenu::MenuItem> DCRampMenu::make_menu_items()
     menu_items.at(MIP_RAMP_UP)     = {"u       : Ramp-up time (s)", 5, "3.00"};
     menu_items.at(MIP_RAMP_HOLD)   = {"h       : Hold time (s)", 5, "5.00"};
     menu_items.at(MIP_RAMP_DOWN)   = {"d       : Ramp-down time (s)", 5, "3.00"};
-    menu_items.at(MIP_ENABLE_RAMP) = {"E       : Enable / disable ramp", 8, "disable"};
+    menu_items.at(MIP_ENABLE_RAMP) = {"E       : Enable / disable ramp", 4, "off"};
     menu_items.at(MIP_EXIT)        = {"Q       : Exit menu", 0, ""};
     return menu_items;
 }

@@ -45,7 +45,7 @@ void SPItestMenu::set_delay_value(bool draw)
 
 void SPItestMenu::set_enable_value(bool draw) 
 { 
-    menu_items_[MIP_ENABLE].set_onoff(enable_, ">ENABLE<", "disable");
+    menu_items_[MIP_ENABLE].set_onoff(enable_);
     if(draw)draw_item_value(MIP_ENABLE);
 }
 
@@ -57,7 +57,7 @@ void SPItestMenu::set_trigger_value(bool draw)
 
 void SPItestMenu::set_enable_auto_trigger_value(bool draw) 
 { 
-    menu_items_[MIP_AUTO_TRIGGER].set_onoff(enable_auto_trigger_, ">ENABLE<", "disable");
+    menu_items_[MIP_AUTO_TRIGGER].set_onoff(enable_auto_trigger_);
     if(draw)draw_item_value(MIP_AUTO_TRIGGER);
 }
 
@@ -66,9 +66,9 @@ std::vector<SimpleItemValueMenu::MenuItem> SPItestMenu::make_menu_items()
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
     menu_items.at(MIP_ROWCOL)       = {"Cursors : Change column & row", 3, "A0"};
     menu_items.at(MIP_DELAY)        = {"</d/>   : Delay", 3, "0"};
-    menu_items.at(MIP_ENABLE)       = {"P       : Program delay", 8, "disable"};
+    menu_items.at(MIP_ENABLE)       = {"P       : Program delay", 4, "off"};
     menu_items.at(MIP_TRIGGER)      = {"T       : Send trigger", 4, "off"};
-    menu_items.at(MIP_AUTO_TRIGGER) = {"A       : enable auto-trigger", 8, "disable"};
+    menu_items.at(MIP_AUTO_TRIGGER) = {"A       : enable auto-trigger", 4, "off"};
     menu_items.at(MIP_EXIT)         = {"Q       : Exit menu", 0, ""};
     return menu_items;
 }

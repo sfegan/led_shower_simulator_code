@@ -173,9 +173,8 @@ public:
             value = value_;
             value_style = value_style_;
         }
-        void set_onoff(bool on, const std::string& on_value=">ON<",
-                const std::string& off_value="off") {
-            set_value(on ? on_value : off_value, on ? ANSI_INVERT : "");
+        void set_onoff(bool on) {
+            set_value(on ? ">ON<" : "off", on ? ANSI_INVERT : "");
         }
         std::string item;
         int max_value_size;
