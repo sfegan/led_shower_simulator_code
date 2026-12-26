@@ -38,6 +38,7 @@ void EngineeringMenu::sync_values()
     spi_dout_   = state.spi_dout;
     spi_col_en_ = state.spi_col_enable;
     spi_all_en_ = state.spi_all_enable;
+    spare_gpio_ = state.logger_output;
     led_int_    = gpio_get(PICO_DEFAULT_LED_PIN);
     set_vdac_value(false);
     set_rc_value(false);
@@ -50,6 +51,7 @@ void EngineeringMenu::sync_values()
     set_spi_dout_value(false);
     set_spi_col_en_value(false);
     set_spi_all_en_value(false);
+    set_spare_gpio_value(false);
     set_measured_temp_value(false);
 }
 
@@ -120,6 +122,12 @@ void EngineeringMenu::set_spi_all_en_value(bool draw)
     if(draw)draw_item_value(MIP_SPI_ALL_EN); 
 }
 
+void EngineeringMenu::set_spare_gpio_value(bool draw)
+{
+    menu_items_[MIP_SPARE_GPIO].set_onoff(spare_gpio_);
+    if(draw)draw_item_value(MIP_SPARE_GPIO);
+}
+
 void EngineeringMenu::set_measured_temp_value(bool draw) 
 { 
     if(measure_temp_) {
@@ -153,6 +161,8 @@ std::vector<SimpleItemValueMenu::MenuItem> EngineeringMenu::make_menu_items()
     menu_items.at(MIP_SPI_DOUT)    = {"D       : Toggle SPI data out", 4, "off"};
     menu_items.at(MIP_SPI_COL_EN)  = {"R       : Toggle SPI row/col enable", 4, "off"};
     menu_items.at(MIP_SPI_ALL_EN)  = {"A       : Toggle SPI all enable", 4, "off"};
+
+    menu_items.at(MIP_SPARE_GPIO)  = {"G       : Toggle spare GPIO / data logger (GPIO22)", 4, "off"};
 
     menu_items.at(MIP_LED)         = {"L       : Toggle Raspberry-Pi Pico on-board LED", 4, "off"};
     menu_items.at(MIP_TEMPERATURE) = {"m       : Measure Pico on-board temperature", 4, ""};
@@ -249,6 +259,18 @@ bool EngineeringMenu::process_key_press(int key, int key_count, int& return_code
         spi_all_en_ = !spi_all_en_;
         board::set_spi_all_enable(spi_all_en_);
         set_spi_all_en_value();
+        break;
+
+    case 'G':
+        spare_gpio_ = !spare_gpio_;
+        // Driven high when on, and an input, pulled low, when off
+        if(spare_gpio_) {
+            board::enable_logger_output(true);
+            board::set_logger_output(true);
+        } else {
+            board::enable_logger_output(false);
+        }
+        set_spare_gpio_value();
         break;
 
     case 'L':

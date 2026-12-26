@@ -68,6 +68,7 @@ void board::init()
 void board::reset()
 {
     outputs_off();
+    enable_logger_output(false);
     set_dac_write(false);
     wait_us(SETTLE_US);
     write_dac(DAC::MAIN, 0);
@@ -94,6 +95,7 @@ board::State board::read_state()
     state.spi_dout       = is_on(SPI_DOUT_PIN);
     state.spi_col_enable = is_on(SPI_COL_EN_PIN);
     state.spi_all_enable = is_on(SPI_ALL_EN_PIN);
+    state.logger_output  = is_on(SPARE_PIN);
     return state;
 }
 

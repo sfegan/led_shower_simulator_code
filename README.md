@@ -144,6 +144,7 @@ were set when you leave the menu.
 | `V` | DAC voltage distribution: connects the voltage to the selected pixel |
 | `T`, `P` | Toggle or pulse the trigger |
 | `K` `D` `R` `A` | SPI clock, data, row/column enable and all enable |
+| `G` | Spare GPIO 22, used for the data logger: 3.3 V when on, an input pulled low when off |
 | `L` | LED on the Pico |
 | `m` | Show the temperature of the Pico |
 
@@ -188,7 +189,7 @@ changed during a scan. If the terminal is disconnected the scan continues.
 
 The logger pulse is 3.3 V, active high and 10 ms long, on GPIO 22 (pin 4 of
 connector J3, with ground on pin 1). The pin is an input except during a scan
-with the pulse turned on.
+with the pulse turned on, or when turned on in the engineering menu.
 
 ### DC star mode steady level
 

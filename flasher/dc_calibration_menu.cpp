@@ -54,9 +54,8 @@ std::vector<SimpleItemValueMenu::MenuItem> DCCalibrationMenu::make_menu_items()
     menu_items.at(MIP_MAIN)      = {"MAIN DAC, and last value of scan", 9, ""};
     menu_items.at(MIP_VDIST)     = {"VDIST calculated from DACs (V)", 6, ""};
     menu_items.at(MIP_TIME_LEFT) = {"Time to complete scan (s)", 6, ""};
-    menu_items.at(MIP_VMIN)      = {"Vmin  : VDIST at first step (V)", 6, ""};
-    menu_items.at(MIP_VMAX)      = {"Vmax  : VDIST at last step (V)", 6, ""};
-    menu_items.at(MIP_VSTEP)     = {"Vstep : Change in VDIST at each step (V)", 6, ""};
+    menu_items.at(MIP_VRANGE)    = {"Vmin and Vmax, VDIST at first and last steps (V)", 14, ""};
+    menu_items.at(MIP_VSTEP)     = {"Vstep, change in VDIST at each step (V)", 6, ""};
 
     menu_items.at(MIP_ROWCOL)    = {"Cursors : Change column & row", 3, ""};
     menu_items.at(MIP_SCALE)     = {"s       : SCALE DAC (VREF)", 3, ""};
@@ -107,10 +106,9 @@ void DCCalibrationMenu::set_progress_values(bool draw)
 
 void DCCalibrationMenu::set_setting_values(bool draw)
 {
-    menu_items_[MIP_VMIN].set_value(
-        format_value("%.3f", board::calculate_vdist(0, scale_, trim_)));
-    menu_items_[MIP_VMAX].set_value(
-        format_value("%.3f", board::calculate_vdist(last_main(), scale_, trim_)));
+    menu_items_[MIP_VRANGE].set_value(
+        format_value("%.3f", board::calculate_vdist(0, scale_, trim_)) + " / "
+        + format_value("%.3f", board::calculate_vdist(last_main(), scale_, trim_)));
     menu_items_[MIP_VSTEP].set_value(
         format_value("%.4f", increment_*board::main_dac_step(scale_)));
     rc_to_value_string(menu_items_[MIP_ROWCOL].value, row_, col_);
@@ -123,7 +121,7 @@ void DCCalibrationMenu::set_setting_values(bool draw)
     menu_items_[MIP_LOGGER_DELAY].set_value(format_value("%.2f", logger_delay_));
     menu_items_[MIP_FLASH].set_onoff(flash_);
     if(draw) {
-        for(auto item : { MIP_VMIN, MIP_VMAX, MIP_VSTEP, MIP_ROWCOL, MIP_SCALE, MIP_TRIM, MIP_INCREMENT, MIP_ON_TIME,
+        for(auto item : { MIP_VRANGE, MIP_VSTEP, MIP_ROWCOL, MIP_SCALE, MIP_TRIM, MIP_INCREMENT, MIP_ON_TIME,
                 MIP_OFF_TIME, MIP_LOGGER, MIP_LOGGER_DELAY, MIP_FLASH }) {
             draw_item_value(item);
         }

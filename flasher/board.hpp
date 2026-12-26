@@ -30,6 +30,7 @@ struct State {
     bool spi_dout;
     bool spi_col_enable;
     bool spi_all_enable;
+    bool logger_output;
 };
 
 // Configure all control lines as outputs, in the low (inactive) state, wait

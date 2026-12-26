@@ -29,6 +29,7 @@ private:
         MIP_VDIST,
         MIP_STEP,
         MIP_ON_TIME,
+        MIP_EMPTY_LINE,
         MIP_ROWCOL,
         MIP_VOLTAGE,
         MIP_MAIN,
