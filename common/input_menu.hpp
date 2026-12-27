@@ -23,10 +23,14 @@ public:
     void set_value(const std::string& value);
     void cancelled();
 
+    // The value is typed in place of that of item iitem, starting col_offset
+    // characters into it
     static bool input_value_in_range(int& value, int value_min, int value_max,
-        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size = 0);
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size = 0,
+        int col_offset = 0);
     static bool input_value_in_range(float& value, float value_min, float value_max,
-        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
+        int col_offset = 0);
 
     // Convert string to number, returning false if it isn't one, e.g. "-" or "."
     static bool parse_value(const std::string& s, int& value);

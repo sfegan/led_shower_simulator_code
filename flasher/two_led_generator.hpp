@@ -15,11 +15,11 @@ struct TwoLEDSettings {
         board::Pixel pixel = { 0, 0 };  // If fixed
         IntensityMode intensity_mode = IntensityMode::FIXED;
         int intensity = 128;            // If fixed
-        int min_intensity = 0;          // If random
-        int max_intensity = 255;
     };
 
     LED leds[2];
+    int min_intensity = 0;              // If random, for both LEDs
+    int max_intensity = 255;
     bool random_delay = false;          // Of second pixel after first
     int delay = 0;                      // If fixed, in steps of the delay line
     int min_delay = 0;                  // If random
@@ -58,7 +58,7 @@ private:
     TwoLEDSettings settings_;
     RandomGenerator rng_;
     IntervalGenerator intervals_;
-    ByteDistribution intensity_distributions_[2];
+    ByteDistribution intensity_distribution_;
     ByteDistribution delay_distribution_;
 
     std::vector<board::Pixel> pixels_;

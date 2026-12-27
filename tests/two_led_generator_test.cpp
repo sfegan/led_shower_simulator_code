@@ -66,8 +66,8 @@ int main()
             settings.leds[1].intensity_mode = intensity2;
             settings.leds[0].intensity = 100;
             settings.leds[1].intensity = equal ? 100 : 200;
-            settings.leds[0].min_intensity = 20;
-            settings.leds[1].max_intensity = 99;
+            settings.min_intensity = 20;
+            settings.max_intensity = 99;
             settings.random_delay = delay_mode == 2;
             settings.delay = delay_mode == 1 ? 40 : 0;
             settings.min_delay = 10;
@@ -93,9 +93,10 @@ int main()
                     and (mode2 != NEIGHBOR or are_neighbors(cell(a), cell(b)));
                 bad_pixels += !ok;
 
-                ok = intensity1 == IntensityMode::FIXED ? a.intensity == 100 : a.intensity >= 20;
+                ok = intensity1 == IntensityMode::FIXED ? a.intensity == 100 :
+                    a.intensity >= 20 and a.intensity <= 99;
                 ok = ok and (intensity2 == IntensityMode::SAME ? b.intensity == a.intensity :
-                    intensity2 == IntensityMode::RANDOM ? b.intensity <= 99 :
+                    intensity2 == IntensityMode::RANDOM ? b.intensity >= 20 and b.intensity <= 99 :
                     b.intensity == (equal ? 100 : 200));
                 ok = ok and a.delay == 0 and (settings.random_delay ?
                     b.delay >= 10 and b.delay <= 30 : b.delay == settings.delay);

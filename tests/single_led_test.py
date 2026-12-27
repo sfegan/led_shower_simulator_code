@@ -48,16 +48,16 @@ ck('pixel shown when fixed', 'A1' in text)
 ck('cursor moves fixed pixel', 'A2' in shown(t, '\x1b[C'))
 
 text = shown(t, 'p')
-ck('random, pixel not shown', 'random' in text and '--' in text and 'A2' not in text)
+ck('random, pixel not shown', 'RND' in text and 'A2' not in text)
 text = shown(t, '\x1b[C')
 ck('cursor refused when random', '\a' in text and 'A3' not in text)
 text = shown(t, 'p')
-ck('sequence, pixel not shown', 'sequence' in text and '--' in text)
+ck('sequence, pixel not shown', 'SEQ' in text and 'RND' not in text)
 ck('cursor refused in sequence', '\a' in shown(t, '\x1b[B'))
 
 # Intensity settings that are not used are hidden, and cannot be changed
 text = shown(t, 'i')
-ck('random intensity: fixed value hidden', '128' not in text and '255' in text and '--' in text)
+ck('random intensity: fixed value hidden', '128' not in text and 'RND' in text and '0-255' in text)
 for key in '<>m':
     text = shown(t, key)
     ck('"%s" refused when random' % key, '\a' in text and '128' not in text and '_' not in text)
@@ -65,7 +65,7 @@ t.typ('a20\r')
 ck('minimum can be set when random', '20' in t.out.decode(errors='replace'))
 text = shown(t, 'i')
 values = re.sub(r'\x1b(\[[?\d;]*[A-Za-z]|[78])', ' ', text).split()
-ck('fixed intensity: limits hidden', values[values.index('128'):][:3] == ['128', '--', '--'])
+ck('fixed intensity: limits hidden', values[values.index('128'):][:2] == ['128', '--'])
 for key in 'ab':
     text = shown(t, key)
     ck('"%s" refused when fixed' % key, '\a' in text and '_' not in text)

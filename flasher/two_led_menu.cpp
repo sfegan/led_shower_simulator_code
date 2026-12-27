@@ -28,25 +28,26 @@ TwoLEDMenu::TwoLEDMenu():
 
 std::vector<SimpleItemValueMenu::MenuItem> TwoLEDMenu::make_menu_items()
 {
+    // Values given for each LED are shown as "LED 1 / LED 2", with the one being
+    // changed in reverse video. These are wide, so for the menu to fit in 80 columns
+    // the descriptions must be no longer than 45 characters.
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
     menu_items.at(MIP_EVENTS)          = {"Events, and gaps when not ready in time", 16, ""};
     menu_items.at(MIP_RATE)            = {"Average rate since start", 11, ""};
     menu_items.at(MIP_MAX_RATE)        = {"Maximum rate of board with these settings", 11, ""};
-    menu_items.at(MIP_VDIST)           = {"VDIST for LED shown, or range (V)", 15, ""};
+    menu_items.at(MIP_VDIST)           = {"VDIST of LEDs, or range if random (V)", 22, ""};
 
-    menu_items.at(MIP_LED)             = {"/       : Show settings of LED 1 or 2", 6, ""};
-    menu_items.at(MIP_PIXEL_MODE)      = {"p       : Pixel mode", 8, ""};
-    menu_items.at(MIP_ROWCOL)          = {"Cursors : Change fixed pixel (LED 1 / LED 2)", 9, ""};
-    menu_items.at(MIP_INTENSITY_MODE)  = {"i       : Intensity mode", 6, ""};
-    menu_items.at(MIP_INTENSITY)       = {"</m/>   : Fixed intensity (MAIN DAC)", 3, ""};
-    menu_items.at(MIP_INTENSITY_RANGE) = {"a, b    : Minimum and maximum if random", 9, ""};
-    menu_items.at(MIP_DACS)            = {"s, t    : SCALE and TRIM DACs, for both LEDs", 9, ""};
-    menu_items.at(MIP_DELAY)           = {"y, l    : Delay of LED 2 random, or fixed (ns)", 6, ""};
-    menu_items.at(MIP_DELAY_RANGE)     = {"j, k    : Minimum and maximum if random (ns)", 13, ""};
-    menu_items.at(MIP_TIMING_MODE)     = {"d       : Time between events, periodic or Poisson", 8, ""};
-    menu_items.at(MIP_FREQUENCY)       = {"-/f/+   : Average frequency (enter in Hz)", 11, ""};
-    menu_items.at(MIP_RUN)             = {"E       : Start / stop events", 4, ""};
-    menu_items.at(MIP_EXIT)            = {"q       : Stop events and exit menu", 0, ""};
+    menu_items.at(MIP_LED)             = {"/          : Switch LED being changed", 5, ""};
+    menu_items.at(MIP_PIXEL)           = {"p, cursors : Pixel, fixed, RND, SEQ or NBR", 9, ""};
+    menu_items.at(MIP_INTENSITY)       = {"i, </m/>   : Intensity, fixed, RND or SAME", 10, ""};
+    menu_items.at(MIP_INTENSITY_RANGE) = {"a, b       : Minimum and maximum if RND", 7, ""};
+    menu_items.at(MIP_DACS)            = {"s, t       : SCALE and TRIM DACs", 9, ""};
+    menu_items.at(MIP_DELAY)           = {"y, l       : Delay of LED 2 (ns), or RND", 6, ""};
+    menu_items.at(MIP_DELAY_RANGE)     = {"j, k       : Minimum and maximum if RND (ns)", 11, ""};
+    menu_items.at(MIP_TIMING_MODE)     = {"d          : Periodic or Poisson events", 8, ""};
+    menu_items.at(MIP_FREQUENCY)       = {"-/f/+      : Average frequency (enter in Hz)", 11, ""};
+    menu_items.at(MIP_RUN)             = {"E          : Start / stop events", 4, ""};
+    menu_items.at(MIP_EXIT)            = {"q          : Stop events and exit menu", 0, ""};
     return menu_items;
 }
 
@@ -65,40 +66,61 @@ void TwoLEDMenu::set_progress_values(bool draw)
 std::string TwoLEDMenu::led_pixel_name(int iled) const
 {
     const auto& led = settings_.leds[iled];
-    return led.pixel_mode == PixelMode::FIXED ? pixel_name(led.pixel.row, led.pixel.col) : "--";
+    return led.pixel_mode == PixelMode::FIXED ?
+        pixel_name(led.pixel.row, led.pixel.col) : short_name(led.pixel_mode);
+}
+
+std::string TwoLEDMenu::led_intensity_name(int iled) const
+{
+    const auto& led = settings_.leds[iled];
+    return led.intensity_mode == IntensityMode::FIXED ?
+        std::to_string(led.intensity) : short_name(led.intensity_mode);
+}
+
+std::string TwoLEDMenu::led_vdist(int iled) const
+{
+    const auto& led = settings_.leds[iled];
+    switch(led.intensity_mode) {
+    case IntensityMode::FIXED:  return vdist(led.intensity);
+    case IntensityMode::RANDOM:
+        return vdist(settings_.min_intensity) + "-" + vdist(settings_.max_intensity);
+    default:                    return led_vdist(0); // Same as first
+    }
+}
+
+void TwoLEDMenu::set_pair_value(int iitem, const std::string& a, const std::string& b)
+{
+    const std::string value = a + " / " + b;
+    if(iled_ == 0) {
+        menu_items_[iitem].set_value_highlight(value, 0, a.size());
+    } else {
+        menu_items_[iitem].set_value_highlight(value, a.size() + 3, value.size());
+    }
 }
 
 void TwoLEDMenu::set_setting_values(bool draw)
 {
     // Settings that are not used are not shown
-    const auto& led = settings_.leds[iled_];
     auto ns = [](int delay) { return format_value("%.2f", delay*DELAY_STEP_NS); };
 
-    std::string voltage = "--";
-    std::string intensity = "--";
-    std::string range = "--";
-    if(led.intensity_mode == IntensityMode::FIXED) {
-        voltage = vdist(led.intensity);
-        intensity = std::to_string(led.intensity);
-    } else if(led.intensity_mode == IntensityMode::RANDOM) {
-        voltage = vdist(led.min_intensity) + " / " + vdist(led.max_intensity);
-        range = std::to_string(led.min_intensity) + " / " + std::to_string(led.max_intensity);
-    }
-
     menu_items_[MIP_MAX_RATE].set_value(format_rate(max_rate()));
-    menu_items_[MIP_VDIST].set_value(voltage);
-    menu_items_[MIP_LED].set_value(iled_ == 0 ? "LED 1" : "LED 2", ANSI_INVERT);
-    menu_items_[MIP_LED].max_value_size = 5; // No more than the text, as it is inverted
-    menu_items_[MIP_PIXEL_MODE].set_value(mode_name(led.pixel_mode));
-    menu_items_[MIP_ROWCOL].set_value(led_pixel_name(0) + " / " + led_pixel_name(1));
-    menu_items_[MIP_INTENSITY_MODE].set_value(mode_name(led.intensity_mode));
-    menu_items_[MIP_INTENSITY].set_value(intensity);
-    menu_items_[MIP_INTENSITY_RANGE].set_value(range);
+    if(led_vdist(0) == led_vdist(1)) {
+        menu_items_[MIP_VDIST].set_value(led_vdist(0));
+    } else {
+        set_pair_value(MIP_VDIST, led_vdist(0), led_vdist(1));
+    }
+    menu_items_[MIP_LED].set_value(iled_ == 0 ? "LED 1" : "LED 2");
+    set_pair_value(MIP_PIXEL, led_pixel_name(0), led_pixel_name(1));
+    set_pair_value(MIP_INTENSITY, led_intensity_name(0), led_intensity_name(1));
+    const bool any_random = settings_.leds[0].intensity_mode == IntensityMode::RANDOM
+        or settings_.leds[1].intensity_mode == IntensityMode::RANDOM;
+    menu_items_[MIP_INTENSITY_RANGE].set_value(any_random ? std::to_string(settings_.min_intensity)
+        + "-" + std::to_string(settings_.max_intensity) : "--");
     menu_items_[MIP_DACS].set_value(std::to_string(scale_) + " / " + std::to_string(trim_));
     menu_items_[MIP_DELAY].set_value(
-        settings_.random_delay ? "random" : ns(settings_.delay));
+        settings_.random_delay ? "RND" : ns(settings_.delay));
     menu_items_[MIP_DELAY_RANGE].set_value(settings_.random_delay ?
-        ns(settings_.min_delay) + " / " + ns(settings_.max_delay) : "--");
+        ns(settings_.min_delay) + "-" + ns(settings_.max_delay) : "--");
     menu_items_[MIP_TIMING_MODE].set_value(poisson_ ? "Poisson" : "periodic");
     menu_items_[MIP_FREQUENCY].set_value(frequency());
     if(draw) {
@@ -120,9 +142,9 @@ void TwoLEDMenu::limit_settings()
     int max_main = max_main_dac();
     for(auto& led : settings_.leds) {
         led.intensity = std::min(led.intensity, max_main);
-        led.max_intensity = std::min(led.max_intensity, max_main);
-        led.min_intensity = std::min(led.min_intensity, led.max_intensity);
     }
+    settings_.max_intensity = std::min(settings_.max_intensity, max_main);
+    settings_.min_intensity = std::min(settings_.min_intensity, settings_.max_intensity);
 
     // The second pixel must be fitted, and different to the first if both are fixed. If
     // not then use the one following the first.
@@ -206,7 +228,8 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
     }
 
     const bool fixed_intensity = led().intensity_mode == IntensityMode::FIXED;
-    const bool random_intensity = led().intensity_mode == IntensityMode::RANDOM;
+    const bool random_intensity = led().intensity_mode == IntensityMode::RANDOM
+        or settings_.leds[1 - iled_].intensity_mode == IntensityMode::RANDOM;
     const int step = key_count >= 15 ? 5 : 1;
     switch(key) {
     case '/':
@@ -249,8 +272,10 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
         } else if(key == '>') {
             increase_value_in_range(led().intensity, max_main_dac(), step, key_count==1);
         } else {
+            // Typed in place of the intensity of this LED
+            const int offset = iled_ == 0 ? 0 : led_intensity_name(0).size() + 3;
             InplaceInputMenu::input_value_in_range(led().intensity, 0, max_main_dac(),
-                this, MIP_INTENSITY, 3);
+                this, MIP_INTENSITY, 3, offset);
         }
         return KEY_ACCEPTED;
     case 'a':
@@ -258,7 +283,7 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
         if(not random_intensity) {
             return KEY_REFUSED;
         }
-        InplaceInputMenu::input_value_in_range(led().min_intensity, 0, led().max_intensity,
+        InplaceInputMenu::input_value_in_range(settings_.min_intensity, 0, settings_.max_intensity,
             this, MIP_INTENSITY_RANGE, 3);
         return KEY_ACCEPTED;
     case 'b':
@@ -266,7 +291,7 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
         if(not random_intensity) {
             return KEY_REFUSED;
         }
-        InplaceInputMenu::input_value_in_range(led().max_intensity, led().min_intensity,
+        InplaceInputMenu::input_value_in_range(settings_.max_intensity, settings_.min_intensity,
             max_main_dac(), this, MIP_INTENSITY_RANGE, 3);
         return KEY_ACCEPTED;
     case 'y':
@@ -305,43 +330,44 @@ std::vector<int32_t> TwoLEDMenu::get_saved_state()
     std::vector<int32_t> state;
     for(const auto& led : settings_.leds) {
         state.insert(state.end(), { int32_t(led.pixel_mode), int32_t(led.intensity_mode),
-            led.intensity, led.min_intensity, led.max_intensity });
+            led.intensity });
     }
-    state.insert(state.end(), { settings_.random_delay, settings_.delay, settings_.min_delay,
-        settings_.max_delay, scale_, trim_, poisson_, int32_t(std::lround(frequency_*1000.0)) });
+    state.insert(state.end(), { settings_.min_intensity, settings_.max_intensity,
+        settings_.random_delay, settings_.delay, settings_.min_delay, settings_.max_delay,
+        scale_, trim_, poisson_, int32_t(std::lround(frequency_*1000.0)) });
     return state;
 }
 
 bool TwoLEDMenu::set_saved_state(const std::vector<int32_t>& state)
 {
-    if(state.size() != 18 or state[17] <= 0
+    if(state.size() != 16 or state[15] <= 0
         or state[0] > int32_t(PixelMode::SEQUENCE) or state[1] > int32_t(IntensityMode::RANDOM)
-        or state[5] > int32_t(PixelMode::NEIGHBOR) or state[6] > int32_t(IntensityMode::SAME)
-        or state[3] > state[4] or state[8] > state[9] or state[12] > state[13]) {
+        or state[3] > int32_t(PixelMode::NEIGHBOR) or state[4] > int32_t(IntensityMode::SAME)
+        or state[6] > state[7] or state[10] > state[11]) {
         return false;
     }
-    for(int i=0; i<17; ++i) {
+    for(int i=0; i<15; ++i) {
         if(state[i] < 0 or state[i] > 255) {
             return false;
         }
     }
     for(int iled=0; iled<2; ++iled) {
         auto& led = settings_.leds[iled];
-        const int32_t* values = &state[5*iled];
+        const int32_t* values = &state[3*iled];
         led.pixel_mode = PixelMode(values[0]);
         led.intensity_mode = IntensityMode(values[1]);
         led.intensity = values[2];
-        led.min_intensity = values[3];
-        led.max_intensity = values[4];
     }
-    settings_.random_delay = state[10] != 0;
-    settings_.delay = state[11];
-    settings_.min_delay = state[12];
-    settings_.max_delay = state[13];
-    scale_ = state[14];
-    trim_ = state[15];
-    poisson_ = state[16] != 0;
-    frequency_ = state[17]*0.001f;
+    settings_.min_intensity = state[6];
+    settings_.max_intensity = state[7];
+    settings_.random_delay = state[8] != 0;
+    settings_.delay = state[9];
+    settings_.min_delay = state[10];
+    settings_.max_delay = state[11];
+    scale_ = state[12];
+    trim_ = state[13];
+    poisson_ = state[14] != 0;
+    frequency_ = state[15]*0.001f;
     apply_limits();
     set_setting_values(false);
     return true;
@@ -349,7 +375,7 @@ bool TwoLEDMenu::set_saved_state(const std::vector<int32_t>& state)
 
 int32_t TwoLEDMenu::get_version()
 {
-    return 0;
+    return 1; // 1: one range of random intensities for both LEDs
 }
 
 int32_t TwoLEDMenu::get_supplier_id()

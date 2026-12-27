@@ -21,24 +21,21 @@ SingleLEDMenu::SingleLEDMenu():
 std::vector<SimpleItemValueMenu::MenuItem> SingleLEDMenu::make_menu_items()
 {
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
-    menu_items.at(MIP_EVENTS)         = {"Number of events", 10, ""};
-    menu_items.at(MIP_RATE)           = {"Average rate since start", 11, ""};
-    menu_items.at(MIP_GAPS)           = {"Gaps, when events were not ready in time", 10, ""};
-    menu_items.at(MIP_MAX_RATE)       = {"Maximum rate of board with these settings", 11, ""};
-    menu_items.at(MIP_VDIST)          = {"VDIST for the intensity, or range of them (V)", 15, ""};
+    menu_items.at(MIP_EVENTS)          = {"Number of events", 10, ""};
+    menu_items.at(MIP_RATE)            = {"Average rate since start", 11, ""};
+    menu_items.at(MIP_GAPS)            = {"Gaps, when events were not ready in time", 10, ""};
+    menu_items.at(MIP_MAX_RATE)        = {"Maximum rate of board with these settings", 11, ""};
+    menu_items.at(MIP_VDIST)           = {"VDIST for the intensity, or range of them (V)", 15, ""};
 
-    menu_items.at(MIP_PIXEL_MODE)     = {"p       : Pixel, fixed, random or in sequence", 8, ""};
-    menu_items.at(MIP_ROWCOL)         = {"Cursors : Change column & row of fixed pixel", 3, ""};
-    menu_items.at(MIP_INTENSITY_MODE) = {"i       : Intensity, fixed or random", 6, ""};
-    menu_items.at(MIP_INTENSITY)      = {"</m/>   : Fixed intensity (MAIN DAC)", 3, ""};
-    menu_items.at(MIP_MIN_INTENSITY)  = {"a       : Minimum of random intensities", 3, ""};
-    menu_items.at(MIP_MAX_INTENSITY)  = {"b       : Maximum of random intensities", 3, ""};
-    menu_items.at(MIP_SCALE)          = {"s       : SCALE DAC (VREF)", 3, ""};
-    menu_items.at(MIP_TRIM)           = {"t       : TRIM DAC (VTRIM)", 3, ""};
-    menu_items.at(MIP_TIMING_MODE)    = {"d       : Time between events, periodic or Poisson", 8, ""};
-    menu_items.at(MIP_FREQUENCY)      = {"-/f/+   : Average frequency (enter in Hz)", 11, ""};
-    menu_items.at(MIP_RUN)            = {"E       : Start / stop events", 4, ""};
-    menu_items.at(MIP_EXIT)           = {"q       : Stop events and exit menu", 0, ""};
+    menu_items.at(MIP_PIXEL)           = {"p, cursors : Pixel, fixed (cursors) or RND, SEQ", 3, ""};
+    menu_items.at(MIP_INTENSITY)       = {"i, </m/>   : Intensity, fixed (</m/>) or RND", 3, ""};
+    menu_items.at(MIP_INTENSITY_RANGE) = {"a, b       : Minimum and maximum if random", 7, ""};
+    menu_items.at(MIP_SCALE)           = {"s          : SCALE DAC (VREF)", 3, ""};
+    menu_items.at(MIP_TRIM)            = {"t          : TRIM DAC (VTRIM)", 3, ""};
+    menu_items.at(MIP_TIMING_MODE)     = {"d          : Time between events, periodic or Poisson", 8, ""};
+    menu_items.at(MIP_FREQUENCY)       = {"-/f/+      : Average frequency (enter in Hz)", 11, ""};
+    menu_items.at(MIP_RUN)             = {"E          : Start / stop events", 4, ""};
+    menu_items.at(MIP_EXIT)            = {"q          : Stop events and exit menu", 0, ""};
     return menu_items;
 }
 
@@ -61,18 +58,15 @@ void SingleLEDMenu::set_setting_values(bool draw)
     bool random = settings_.random_intensity;
     menu_items_[MIP_MAX_RATE].set_value(format_rate(max_rate()));
     menu_items_[MIP_VDIST].set_value(random ?
-        vdist(settings_.min_intensity) + " / " + vdist(settings_.max_intensity) :
+        vdist(settings_.min_intensity) + "-" + vdist(settings_.max_intensity) :
         vdist(settings_.intensity));
-    menu_items_[MIP_PIXEL_MODE].set_value(mode_name(settings_.pixel_mode));
-    menu_items_[MIP_ROWCOL].set_value(settings_.pixel_mode == PixelMode::FIXED ?
-        pixel_name(settings_.pixel.row, settings_.pixel.col) : "--");
-    menu_items_[MIP_INTENSITY_MODE].set_value(random ? "random" : "fixed");
+    menu_items_[MIP_PIXEL].set_value(settings_.pixel_mode == PixelMode::FIXED ?
+        pixel_name(settings_.pixel.row, settings_.pixel.col) : short_name(settings_.pixel_mode));
     menu_items_[MIP_INTENSITY].set_value(
-        random ? "--" : std::to_string(settings_.intensity));
-    menu_items_[MIP_MIN_INTENSITY].set_value(
-        random ? std::to_string(settings_.min_intensity) : "--");
-    menu_items_[MIP_MAX_INTENSITY].set_value(
-        random ? std::to_string(settings_.max_intensity) : "--");
+        random ? "RND" : std::to_string(settings_.intensity));
+    menu_items_[MIP_INTENSITY_RANGE].set_value(random ?
+        std::to_string(settings_.min_intensity) + "-" + std::to_string(settings_.max_intensity) :
+        "--");
     menu_items_[MIP_SCALE].set_value(std::to_string(scale_));
     menu_items_[MIP_TRIM].set_value(std::to_string(trim_));
     menu_items_[MIP_TIMING_MODE].set_value(poisson_ ? "Poisson" : "periodic");
@@ -158,7 +152,7 @@ EventMenu::KeyResult SingleLEDMenu::process_setting_key(int key, int key_count)
             return KEY_REFUSED;
         }
         InplaceInputMenu::input_value_in_range(settings_.min_intensity, 0,
-            settings_.max_intensity, this, MIP_MIN_INTENSITY, 3);
+            settings_.max_intensity, this, MIP_INTENSITY_RANGE, 3);
         return KEY_ACCEPTED;
     case 'b':
     case 'B':
@@ -166,7 +160,7 @@ EventMenu::KeyResult SingleLEDMenu::process_setting_key(int key, int key_count)
             return KEY_REFUSED;
         }
         InplaceInputMenu::input_value_in_range(settings_.max_intensity,
-            settings_.min_intensity, max_main_dac(), this, MIP_MAX_INTENSITY, 3);
+            settings_.min_intensity, max_main_dac(), this, MIP_INTENSITY_RANGE, 3);
         return KEY_ACCEPTED;
     default:
         return KEY_UNKNOWN;

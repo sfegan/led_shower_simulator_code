@@ -73,8 +73,8 @@ void TwoLEDGenerator::configure(const TwoLEDSettings& settings, uint32_t seed)
     for(int iled=0; iled<2; ++iled) {
         const auto& led = settings.leds[iled];
         fixed_[iled] = find_index(pixels_, led.pixel);
-        intensity_distributions_[iled].set_uniform(led.min_intensity, led.max_intensity);
     }
+    intensity_distribution_.set_uniform(settings.min_intensity, settings.max_intensity);
     delay_distribution_.set_uniform(settings.min_delay, settings.max_delay);
 
     bool use_neighbors = settings.leds[1].pixel_mode == PixelMode::NEIGHBOR;
@@ -160,7 +160,7 @@ void TwoLEDGenerator::choose_pixels(unsigned& first, unsigned& second)
 uint8_t TwoLEDGenerator::choose_intensity(int iled)
 {
     return settings_.leds[iled].intensity_mode == IntensityMode::RANDOM ?
-        intensity_distributions_[iled].next(rng_) : settings_.leds[iled].intensity;
+        intensity_distribution_.next(rng_) : settings_.leds[iled].intensity;
 }
 
 void TwoLEDGenerator::generate(Event& event)

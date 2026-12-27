@@ -198,9 +198,9 @@ Flashes one pixel at a time, continuously.
 
 | Key | Action |
 |---|---|
-| `p` | Same pixel each time, a random one, or all in sequence. Only pixels fitted on the board are used, and the sequence repeats in order of cell number |
-| Cursors | Select the pixel, if fixed |
-| `i` | Same intensity each time, or random |
+| `p` | Same pixel each time (shown by its name, e.g. `A1`), a random one (`RND`), or all in sequence (`SEQ`). Only pixels fitted on the board are used, and the sequence repeats in order of cell number |
+| Cursors | Select the pixel, if fixed. Press `p` to come back to a fixed pixel: the cursors do nothing otherwise |
+| `i` | Same intensity each time (shown by its value), or random (`RND`) |
 | `<` `>` `m` | Decrease, increase or set the intensity (MAIN DAC), if fixed |
 | `a` `b` | Minimum and maximum intensity, if random. All values are equally likely |
 | `s` `t` | Set the SCALE and TRIM DACs |
@@ -209,8 +209,9 @@ Flashes one pixel at a time, continuously.
 | `-` `+` | Decrease or increase the frequency. The step depends on the frequency, and is ten times larger if the key is held down |
 | `E` | Start or stop |
 
-Settings that are not used in the mode selected are shown as `--`, and cannot be
-changed. No settings can be changed while running. Leaving the menu stops the events. The
+The pixel and its mode share one line, as do the intensity and its mode. Ranges are
+shown as `min-max`. Settings that are not used in the mode selected are shown as
+`--`, and cannot be changed. No settings can be changed while running. Leaving the menu stops the events. The
 maximum rate is set by the time that the board needs, not by whether the Pico can
 generate events fast enough. If it cannot then the number of gaps increases, and
 the events after each gap are late.
@@ -220,18 +221,21 @@ random time with an exponential distribution, with the average that was requeste
 
 ### Two LED events
 
-Flashes two different pixels with each trigger, the second after a delay. The
-settings of one LED are shown at a time. Most keys are as for single LED events.
+Flashes two different pixels with each trigger, the second after a delay. Settings
+that each LED has are shown as `LED 1 / LED 2`, for example `A1 / NBR`, with those of
+the LED being changed in reverse video. The voltage is shown once if it is the same
+for both. Most keys are as for single LED events.
 
 | Key | Action |
 |---|---|
-| `/` | Show the settings of the other LED |
-| `p` | Pixel of this LED: fixed, random or in sequence. For LED 2 also `neighbor`: one of the eight around LED 1, chosen at random |
+| `/` | Change the settings of the other LED |
+| `p` | Pixel of this LED: fixed, `RND` or `SEQ`. For LED 2 also `NBR`: one of the eight around LED 1, chosen at random |
 | Cursors | Select the pixel of this LED, if fixed |
-| `i` | Intensity of this LED: fixed or random. For LED 2 also `same` as LED 1 |
-| `<` `>` `m`, `a` `b` | Intensity of this LED if fixed, and its limits if random |
+| `i` | Intensity of this LED: fixed or `RND`. For LED 2 also `SAME` as LED 1 |
+| `<` `>` `m` | Intensity of this LED, if fixed |
+| `a` `b` | Minimum and maximum intensity if random, the same for both LEDs |
 | `l` | Delay of LED 2 after LED 1 in ns, from 0 to 63.75 in steps of 0.25 |
-| `y` | Fixed or random delay |
+| `y` | Fixed or random (`RND`) delay |
 | `j` `k` | Minimum and maximum delay in ns, if random |
 | `s` `t`, `d`, `-` `f` `+`, `E` | As for single LED events, and common to both LEDs |
 

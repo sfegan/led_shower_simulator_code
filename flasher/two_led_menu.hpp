@@ -33,9 +33,7 @@ private:
         MIP_VDIST,
         MIP_EMPTY_LINE,
         MIP_LED,
-        MIP_PIXEL_MODE,
-        MIP_ROWCOL,
-        MIP_INTENSITY_MODE,
+        MIP_PIXEL,
         MIP_INTENSITY,
         MIP_INTENSITY_RANGE,
         MIP_DACS,
@@ -52,6 +50,10 @@ private:
 
     TwoLEDSettings::LED& led() { return settings_.leds[iled_]; }
     std::string led_pixel_name(int iled) const;
+    std::string led_intensity_name(int iled) const;
+    std::string led_vdist(int iled) const;
+    // Shows "a / b" with the value of the LED being changed in reverse video
+    void set_pair_value(int iitem, const std::string& a, const std::string& b);
     bool process_cursor_keys(int key, int key_count);
     void change_delay(int& delay, int min, int max, int iitem);
 

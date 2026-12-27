@@ -22,9 +22,9 @@ namespace {
 
     template<typename T> bool do_input_value_in_range(T& value, T value_min, T value_max,
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
-        ValidInput valid_input)
+        ValidInput valid_input, int col_offset)
     {
-        SimpleItemValueRowAndColumnGetter rc_getter(base_menu, iitem);
+        SimpleItemValueRowAndColumnGetter rc_getter(base_menu, iitem, col_offset);
         InplaceInputMenu input(rc_getter, max_value_size, valid_input, true, base_menu);
         if(input.event_loop()==1 and input.get_value().size()!=0) {
             T x;
@@ -241,7 +241,7 @@ void InplaceInputMenu::cancelled()
 }
 
 bool InplaceInputMenu::input_value_in_range(int& value, int value_min, int value_max,
-    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size)
+    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size, int col_offset)
 {
     ValidInput vi = value_min<0 ? VI_INTEGER : VI_NATURAL;
     if(max_value_size == 0) {
@@ -258,14 +258,14 @@ bool InplaceInputMenu::input_value_in_range(int& value, int value_min, int value
         max_value_size = std::max(value_min_size, value_max_size);
     }
     return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
-        max_value_size, vi);
+        max_value_size, vi, col_offset);
 }
 
 bool InplaceInputMenu::input_value_in_range(float& value, float value_min, float value_max,
-    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size)
+    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size, int col_offset)
 {
     return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
-        max_value_size, value_min<0 ? VI_FLOAT : VI_POSITIVE_FLOAT);
+        max_value_size, value_min<0 ? VI_FLOAT : VI_POSITIVE_FLOAT, col_offset);
 }
 
 bool InplaceInputMenu::parse_value(const std::string& s, int& value)

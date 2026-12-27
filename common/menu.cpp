@@ -394,7 +394,18 @@ void SimpleItemValueMenu::draw_item_value(unsigned iitem)
 {
     if(iitem<menu_items_.size()) {
         curpos(item_r_+iitem*item_dr_+1, val_c_+1);
-        if(!menu_items_[iitem].value_style.empty()) {
+        const auto& item = menu_items_[iitem];
+        if(item.highlight_end > item.highlight_begin) {
+            // Only the characters drawn are counted, not the control codes
+            size_t n = std::min(item.value.size(), size_t(item.max_value_size));
+            size_t b = std::min(item.highlight_begin, n);
+            size_t e = std::min(item.highlight_end, n);
+            puts_raw_nonl(item.value.substr(0, b));
+            puts_raw_nonl(ANSI_INVERT);
+            puts_raw_nonl(item.value.substr(b, e-b));
+            puts_raw_nonl(ANSI_INVERT_OFF);
+            puts_raw_nonl(item.value.substr(e, n-e), item.max_value_size - e, true);
+        } else if(!menu_items_[iitem].value_style.empty()) {
             puts_formatted(menu_items_[iitem].value, menu_items_[iitem].value_style, 
                 menu_items_[iitem].max_value_size, true);
         } else {
@@ -415,5 +426,5 @@ int SimpleItemValueRowAndColumnGetter::row()
 
 int SimpleItemValueRowAndColumnGetter::col()
 {
-    return menu_->get_item_value_col(iitem_);
+    return menu_->get_item_value_col(iitem_) + col_offset_;
 }

@@ -6,6 +6,7 @@
 #include <pico/time.h>
 
 #define ANSI_INVERT "\033[7m"
+#define ANSI_INVERT_OFF "\033[27m"
 
 class RowAndColumnGetter {
 public:
@@ -172,6 +173,13 @@ public:
         void set_value(const std::string& value_, const std::string& value_style_={}) {
             value = value_;
             value_style = value_style_;
+            highlight_begin = highlight_end = 0;
+        }
+        // Value with the characters from begin to end (not included) in reverse video
+        void set_value_highlight(const std::string& value_, size_t begin, size_t end) {
+            set_value(value_);
+            highlight_begin = begin;
+            highlight_end = end;
         }
         void set_onoff(bool on) {
             set_value(on ? ">ON<" : "off", on ? ANSI_INVERT : "");
@@ -180,6 +188,8 @@ public:
         int max_value_size;
         std::string value;
         std::string value_style = {};
+        size_t highlight_begin = 0;
+        size_t highlight_end = 0;
     };
 
     SimpleItemValueMenu(const std::vector<MenuItem>& menu_items, 
@@ -212,12 +222,13 @@ protected:
 
 class SimpleItemValueRowAndColumnGetter: public RowAndColumnGetter {
 public:
-    SimpleItemValueRowAndColumnGetter(SimpleItemValueMenu* menu, int iitem):
-        RowAndColumnGetter(), menu_(menu), iitem_(iitem) { }
+    SimpleItemValueRowAndColumnGetter(SimpleItemValueMenu* menu, int iitem, int col_offset = 0):
+        RowAndColumnGetter(), menu_(menu), iitem_(iitem), col_offset_(col_offset) { }
     virtual ~SimpleItemValueRowAndColumnGetter();
     int row() override;
     int col() override;
 public:
     SimpleItemValueMenu* menu_ = nullptr;
     int iitem_ = 0;
+    int col_offset_ = 0;
 };
