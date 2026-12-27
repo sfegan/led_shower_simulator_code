@@ -485,6 +485,15 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] Maximum distance between random pairs of pixels in two LED events
 - [ ] Correct the delays for differences between delay lines, once calibrated. The
       first pixel will need a small delay, so that corrections can be of either sign
+- [ ] Faster events with random pixels and delays, if the present limit of about 17 kHz
+      matters in practice. Choose pixels several events ahead, and do not use a pixel
+      again too soon, so that its delay line can be programmed, and settle, while other
+      events are flashed. Programming a pixel also enables the delay lines of the others
+      in its column, so first check on the board if that disturbs their delays. If it
+      does then also avoid columns that were programmed in the last 50 µs
+- [ ] In Poisson mode events become almost periodic close to the maximum rate, as the
+      time between them is the minimum for the board plus a random part. See if this
+      matters in practice. Could show the minimum time in the menu
 - [ ] Other distributions of random intensity than uniform. Use
       `ByteDistribution::set_weights`
 - [ ] Events with many pixels, with a model for the number and their intensities
