@@ -55,6 +55,22 @@ text = shown(t, 'p')
 ck('sequence, pixel not shown', 'sequence' in text and '--' in text)
 ck('cursor refused in sequence', '\a' in shown(t, '\x1b[B'))
 
+# Intensity settings that are not used are hidden, and cannot be changed
+text = shown(t, 'i')
+ck('random intensity: fixed value hidden', '128' not in text and '255' in text and '--' in text)
+for key in '<>m':
+    text = shown(t, key)
+    ck('"%s" refused when random' % key, '\a' in text and '128' not in text and '_' not in text)
+t.typ('a20\r')
+ck('minimum can be set when random', '20' in t.out.decode(errors='replace'))
+text = shown(t, 'i')
+values = re.sub(r'\x1b(\[[?\d;]*[A-Za-z]|[78])', ' ', text).split()
+ck('fixed intensity: limits hidden', values[values.index('128'):][:3] == ['128', '--', '--'])
+for key in 'ab':
+    text = shown(t, key)
+    ck('"%s" refused when fixed' % key, '\a' in text and '_' not in text)
+ck('">" works when fixed', '129' in shown(t, '>'))
+
 # Steps in frequency
 ck('100 to 101 Hz', last_frequency(shown(t, '+')) == '101.0 Hz')
 ck('101 to 100 Hz', last_frequency(shown(t, '-')) == '100.0 Hz')

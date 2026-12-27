@@ -195,7 +195,8 @@ Flashes one pixel at a time, continuously.
 | `-` `+` | Decrease or increase the frequency. The step depends on the frequency, and is ten times larger if the key is held down |
 | `E` | Start or stop |
 
-Settings cannot be changed while running. Leaving the menu stops the events. The
+Settings that are not used in the mode selected are shown as `--`, and cannot be
+changed. No settings can be changed while running. Leaving the menu stops the events. The
 maximum rate is set by the time that the board needs, not by whether the Pico can
 generate events fast enough. If it cannot then the number of gaps increases, and
 the events after each gap are late.

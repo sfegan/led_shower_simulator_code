@@ -112,9 +112,14 @@ void SingleLEDMenu::set_setting_values(bool draw)
     menu_items_[MIP_ROWCOL].set_value(settings_.pixel_mode == PixelMode::FIXED ?
         pixel_name(settings_.row, settings_.col) : "--");
     menu_items_[MIP_INTENSITY_MODE].set_value(settings_.random_intensity ? "random" : "fixed");
-    menu_items_[MIP_INTENSITY].set_value(std::to_string(settings_.intensity));
-    menu_items_[MIP_MIN_INTENSITY].set_value(std::to_string(settings_.min_intensity));
-    menu_items_[MIP_MAX_INTENSITY].set_value(std::to_string(settings_.max_intensity));
+    // Do not show the settings that are not used
+    bool random = settings_.random_intensity;
+    menu_items_[MIP_INTENSITY].set_value(
+        random ? "--" : std::to_string(settings_.intensity));
+    menu_items_[MIP_MIN_INTENSITY].set_value(
+        random ? std::to_string(settings_.min_intensity) : "--");
+    menu_items_[MIP_MAX_INTENSITY].set_value(
+        random ? std::to_string(settings_.max_intensity) : "--");
     menu_items_[MIP_SCALE].set_value(std::to_string(scale_));
     menu_items_[MIP_TRIM].set_value(std::to_string(trim_));
     menu_items_[MIP_TIMING_MODE].set_value(settings_.poisson ? "Poisson" : "periodic");
@@ -231,6 +236,17 @@ bool SingleLEDMenu::process_key_press(int key, int key_count, int& return_code,
     {
         board::select_pixel(settings_.row, settings_.col);
         set_setting_values();
+        return true;
+    }
+
+    // Refuse to change intensity settings that are not used
+    static const std::string fixed_keys = "<>mM";
+    static const std::string random_keys = "aAbB";
+    const std::string& unused_keys = settings_.random_intensity ? fixed_keys : random_keys;
+    if(key > 0 and key < 128 and unused_keys.find(char(key)) != std::string::npos) {
+        if(key_count == 1) {
+            beep();
+        }
         return true;
     }
 
