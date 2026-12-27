@@ -29,7 +29,7 @@ struct Board{ uint32_t g=0; double t=0; int dac=0; double dac_t=-1e9; int dl[256
 };
 const double CLK[2]={125e6,150e6};
 int main(){
- for(double clk:CLK)for(int n:{1,2,5}) for(int mode=0;mode<8;mode++){ bool ri=mode&1,rd=mode&2,fast=mode&4; RandomGenerator r(99+mode); EventSequenceBuilder sb(clk); sb.reset(0,0); uint64_t mi=sb.min_interval(n,ri,rd); Board bd; std::vector<uint32_t> buf(4096); std::vector<Event> evs; bool cap=true; double maxerr=0; uint64_t tick=0; std::vector<uint64_t> trig;
+ for(double clk:CLK)for(int n:{1,2,5}) for(int mode=0;mode<8;mode++){ bool ri=mode&1,rd=mode&2,fast=mode&4; RandomGenerator r(99+mode); EventSequenceBuilder sb(clk); sb.reset(0,0); uint64_t mi=sb.min_interval(EventCost{unsigned(n),ri,ri?unsigned(n-1):0,rd?unsigned(n):0}); Board bd; std::vector<uint32_t> buf(4096); std::vector<Event> evs; bool cap=true; double maxerr=0; uint64_t tick=0; std::vector<uint64_t> trig;
   for(int k=0;k<1500;k++){ Event e; e.interval=fast?mi:mi+r.next_below(100000); std::vector<int> used; for(int j=0;j<n;j++){int p;do p=r.next_below(256);while(std::count(used.begin(),used.end(),p));used.push_back(p);e.flashes.push_back({uint8_t(p/16),uint8_t(p%16),uint8_t(ri?r.next_below(256):77),uint8_t(rd?r.next_below(256):0)});}
    size_t w=sb.append(e,buf.data()); cap&=w<=sb.max_words(n)&&w%2==0; for(size_t i=0;i<w;i+=2){ if(b(buf[i],17)&&!b(bd.g,17))trig.push_back(tick); bd.t=tick/clk; bd.set(buf[i]); tick+=uint64_t(buf[i+1])+4; } evs.push_back(e);} 
   bool ok=cap&&!bd.err&&bd.out.size()==evs.size()&&bd.g==0; bool exact=true; for(size_t i=0;i<evs.size()&&ok;i++){ std::map<int,std::pair<int,int>> want; for(auto&f:evs[i].flashes)want[16*f.row+f.col]={f.intensity,f.delay}; ok&=want==bd.out[i].px; if(i){uint64_t dt=trig[i]-trig[i-1]; exact&=(i==1||true)&&dt==evs[i].interval;} }
@@ -42,3 +42,16 @@ int main(){
  for(int sd:{1,2,3,4}){r.set_seed(sd);ByteDistribution d;std::vector<float> w(256);double sw=0;for(int i=0;i<256;i++)sw+=w[i]=i<20?0:std::pow(i,-2.);d.set_weights(w);std::vector<int> c(256);for(int i=0;i<N;i++)c[d.next(r)]++;double x=0;int n=0;for(int i=20;i<256;i++){double p=N*w[i]/sw;x+=(c[i]-p)*(c[i]-p)/p;n++;} printf("     power law chi2 %.1f/%d\n",x,n-1); CHECK(x<n+5*std::sqrt(2.*n)&&c[19]==0);}
  {std::vector<int> c(64);for(int i=0;i<N;i++)c[r.next_below(64)]++;double x=0;for(int k:c)x+=(k-N/64.)*(k-N/64.)/(N/64.);CHECK(x<130);}
  printf("%d failures\n",bad); return bad!=0; }
+
+// Needed by the simulated SDK, but not used here
+#include "fake.hpp"
+uint32_t dirs = 0;
+uint64_t now_us = 1;
+uint32_t gpio = 0;
+bool irq_on = true;
+std::deque<Key> keys;
+std::string screen;
+uint8_t* flash_mem = nullptr;
+void flash_range_erase(uint32_t, size_t) { }
+void flash_range_program(uint32_t, const uint8_t*, size_t) { }
+void setg(uint32_t g) { gpio = g; }

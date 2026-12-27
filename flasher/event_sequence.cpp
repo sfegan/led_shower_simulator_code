@@ -7,22 +7,15 @@
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
 
-    // Durations in ns. Those marked * are estimates, to be checked on the board
+    // Durations in ns, other than those that can be changed in the settings menu
 
     // DAC: setup and hold of up to 50ns, twice in each write
     constexpr uint32_t DAC_STEP_NS     = 100;
-    constexpr uint32_t DAC_SETTLE_NS   = 2000;  // * DAC (100ns) and two op-amps
 
     // DS1124: 50ns minimum for clock and enable, 10MHz maximum clock frequency
     constexpr uint32_t SERIAL_STEP_NS  = 64;
-    constexpr uint32_t DELAY_SETTLE_NS = 50000;
 
     constexpr uint32_t ADDRESS_NS      = 100;   // Decoders and level shifters
-    constexpr uint32_t CHARGE_NS       = 1000;  // * Drivers turn on in 0.3us, then charge
-    constexpr uint32_t DISCONNECT_NS   = 600;   // * Drivers turn off in 0.3 to 0.5us
-
-    // DS1124 needs at least 40ns, and pixels take about 100ns to discharge fully
-    constexpr uint32_t TRIGGER_NS      = 200;
     constexpr uint32_t RECOVER_NS      = 100;   // End of trigger to leave the DS1124
 
     constexpr uint32_t pin(int ipin) { return 1U << ipin; }
@@ -40,16 +33,17 @@ namespace {
     constexpr unsigned OTHER_STEPS  = 2 + 16; // Trigger, and wait of up to 16 x 2^32
 }
 
-EventSequenceBuilder::EventSequenceBuilder(uint32_t clock_hz):
+EventSequenceBuilder::EventSequenceBuilder(uint32_t clock_hz,
+        const board::EventTimings& timings):
     clock_hz_(clock_hz),
     dac_step_(cycles(DAC_STEP_NS)),
-    dac_settle_(cycles(DAC_SETTLE_NS)),
+    dac_settle_(cycles(timings.dac_settle)),
     serial_step_(cycles(SERIAL_STEP_NS)),
-    delay_settle_(cycles(DELAY_SETTLE_NS)),
+    delay_settle_(cycles(timings.delay_settle)),
     address_(cycles(ADDRESS_NS)),
-    charge_(cycles(CHARGE_NS)),
-    disconnect_(cycles(DISCONNECT_NS)),
-    trigger_(cycles(TRIGGER_NS)),
+    charge_(cycles(timings.charge)),
+    disconnect_(cycles(timings.disconnect)),
+    trigger_(cycles(timings.trigger)),
     recover_(cycles(RECOVER_NS))
 {
     delays_.fill(0);
@@ -71,22 +65,19 @@ size_t EventSequenceBuilder::max_words(unsigned num_flashes)
     return 2*(num_flashes*(DAC_STEPS + 1 + SERIAL_STEPS + CHARGE_STEPS) + OTHER_STEPS);
 }
 
-uint64_t EventSequenceBuilder::min_interval(unsigned num_flashes,
-    bool intensities_change, bool delays_change) const
+uint64_t EventSequenceBuilder::min_interval(const EventCost& cost) const
 {
-    uint64_t dac = intensities_change ? DAC_STEPS*dac_step_ : 0;
-    uint64_t serial = delays_change ? num_flashes*SERIAL_STEPS*serial_step_ : 0;
+    uint64_t dac = cost.dac_before ? DAC_STEPS*dac_step_ : 0;
+    uint64_t serial = cost.num_delays*uint64_t(SERIAL_STEPS*serial_step_);
     uint64_t settle = STEP_OVERHEAD;
-    if(delays_change) {
-        settle = delay_settle_;
+    if(cost.num_delays > 0) {
+        settle = std::max(settle, uint64_t(delay_settle_));
     }
-    if(intensities_change and dac_settle_ > serial) {
+    if(cost.dac_before and dac_settle_ > serial) {
         settle = std::max(settle, dac_settle_ - serial);
     }
-    uint64_t charge = num_flashes*uint64_t(address_ + charge_ + disconnect_);
-    if(intensities_change and num_flashes > 1) {
-        charge += (num_flashes - 1)*(dac + dac_settle_);
-    }
+    uint64_t charge = cost.num_flashes*uint64_t(address_ + charge_ + disconnect_)
+        + cost.dac_between*uint64_t(DAC_STEPS*dac_step_ + dac_settle_);
     return recover_ + dac + serial + settle + charge + trigger_;
 }
 
@@ -133,10 +124,16 @@ void EventSequenceBuilder::program_delay(const PixelFlash& flash)
     delays_[16*flash.row + flash.col] = flash.delay;
 }
 
-size_t EventSequenceBuilder::append(const Event& event, uint32_t* buffer)
+size_t EventSequenceBuilder::append(Event& event, uint32_t* buffer)
 {
     next_word_ = buffer;
     elapsed_ = 0;
+
+    // Charge first any pixels for which the DAC already has the correct value
+    if(event.flashes.size() > 1) {
+        std::partition(event.flashes.begin(), event.flashes.end(),
+            [this](const PixelFlash& flash) { return flash.intensity == main_dac_; });
+    }
 
     // Setup, recording when everything will be ready
     uint64_t ready = 0;

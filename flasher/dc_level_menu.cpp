@@ -116,6 +116,7 @@ bool DCLevelMenu::event_loop_starting(int& return_code)
     auto state = board::read_state();
     row_ = state.row;
     col_ = state.col;
+    main_ = std::min(main_, board::max_main_dac(scale_, trim_)); // Reference may have changed
     light_ = false;
     set_values(false);
     return true;

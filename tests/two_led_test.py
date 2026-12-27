@@ -1,0 +1,126 @@
+"""Test of two LED menu in emulator. Argument is the path to the emulator."""
+import re
+from terminal import *
+import terminal
+
+
+def events():
+    """List of events, each a list of (pixel, voltage, delay) that flashed together"""
+    result = {}
+    for line in open(B + '.log'):
+        m = re.match(r'\s*([\d.]+)  FLASH (\w+) \(cell \d+\) from ([\d.]+) V, delay (-?\d+)', line)
+        if m:
+            result.setdefault(m[1], []).append((m[2], float(m[3]), int(m[4])))
+    return list(result.values())
+
+
+def shown(t, keys, wait=0.25):
+    """Send keys and return the text drawn, without control codes"""
+    t.out = b''
+    for key in keys if isinstance(keys, list) else [keys]:
+        t.key(key, wait)
+    return re.sub(r'\x1b(\[[?\d;]*[A-Za-z]|[78])', ' ', t.out.decode(errors='replace'))
+
+
+def run(t, time):
+    """Run for given time and return the events"""
+    n = len(events())
+    t.key('E', time)
+    t.key('E', 0.4)
+    return events()[n:]
+
+
+UP, DOWN, RIGHT, LEFT = '\x1b[A', '\x1b[B', '\x1b[C', '\x1b[D'
+
+t = T()
+t.pump(0.6)
+t.key('p', 0.3)
+text = shown(t, '2', 0.4)
+ck('pixels are different at first', 'A1 / A2' in text and 'LED 1' in text)
+ck('fits on screen', 'Stop events and exit menu' in text)
+ck('rate for same intensity', '267.1 kHz' in text)
+
+ck('cursor passes over other pixel', 'A3 / A2' in shown(t, RIGHT))
+ck('and back', 'A1 / A2' in shown(t, LEFT))
+text = shown(t, ['/', DOWN])
+ck('second pixel moves', 'LED 2' in text and 'A1 / B2' in text)
+text = shown(t, [LEFT, UP])
+ck('cannot move onto other pixel', 'A1 / B1' in text and '\a' in text and 'A1 / A1' not in text)
+
+# Different intensities, fixed delay
+t.typ('m200\rl10.1\rf200\r')
+text = shown(t, 'i') + shown(t, 'i') + shown(t, 'i')
+ck('intensity modes of LED 2', 'random' in text and 'same' in text and '200' in text)
+ev = run(t, 1.5)
+ck('fixed: %d events, %s' % (len(ev), ev[0]), len(ev) > 200 and all(
+    sorted(e) == [('A1', 4.98, 0), ('B1', 7.782, 40)] for e in ev))
+
+# Same random intensity, random delay
+t.typ('ii')
+t.key('/')
+t.typ('ia50\rb150\ryj5\rk20\r')
+ev = run(t, 1.5)
+delays = {f[2] for e in ev for f in e if f[0] == 'B1'}
+ck('same intensity: %d events, %d voltages' % (len(ev), len({e[0][1] for e in ev})), len(ev) > 200
+   and all(len(e) == 2 and e[0][1] == e[1][1] and 1.94 < e[0][1] < 5.84 for e in ev)
+   and len({e[0][1] for e in ev}) > 50)
+ck('random delays from %d to %d' % (min(delays), max(delays)),
+   min(delays) >= 20 and max(delays) <= 80 and len(delays) > 40)
+
+# Random pixel and neighbor on the prototype, whose corners have no neighbors
+t.key('q')
+t.key('q')
+t.key('S', 0.3)
+t.key('v')
+t.key('q')
+t.key('p', 0.3)
+text = shown(t, '2', 0.4)
+ck('second pixel moved to one that is fitted', 'A1 / A8' in text)
+text = shown(t, ['/', 'p', 'p', 'p'])
+ck('neighbor mode', 'neighbor' in text and 'A1 / --' in text)
+text = shown(t, 'E', 0.6)
+ck('does not start without neighbors', 'no neighbors' in text)
+t.key(' ', 0.4)
+t.typ('/p')
+ev = run(t, 1.5)
+
+
+def position(name):
+    return ord(name[0]) - ord('A'), int(name[1:])
+
+
+def adjacent(a, b):
+    (ra, ca), (rb, cb) = position(a), position(b)
+    return a != b and abs(ra - rb) <= 1 and abs(ca - cb) <= 1
+
+
+ck('neighbors: %d events, %d pairs' % (len(ev), len({frozenset(f[0] for f in e) for e in ev})),
+   len(ev) > 200 and all(len(e) == 2 and adjacent(e[0][0], e[1][0]) for e in ev))
+
+# Settings are kept, and times can be changed
+t.key('q')
+t.key('q')
+text = shown(t, 'S', 0.3)
+ck('settings menu', '50.000' in text and '10.000' in text)
+t.typ('s5\rt.01\r')
+text = shown(t, 'q') + shown(t, '\x17', 0.4)
+t.pump(2.2)
+t.key('p', 0.3)
+before = shown(t, '2', 0.4)
+for i in range(12):
+    t.key('\x02', 0.06)
+t.pump(1)
+t.key('p', 0.3)
+after = shown(t, '2', 0.4)
+# With 5us for the delay lines: 5 + 2 x 28 x 0.064 + 3.7us and time for the DAC
+rate = [re.search(r'these settings \.* *([\d.]+ k?Hz)', x)[1] for x in (before, after)]
+ck('time for delay lines used, and saved: ' + str(rate), rate[0] == rate[1] and 60 < float(rate[0].split()[0]) < 100)
+ck('modes saved', '-- / --' in after and 'random' in after)
+t.key('q')
+t.key('q')
+text = shown(t, 'S', 0.3)
+ck('times saved, short trigger refused', '5.000' in text and '0.200' in text and '0.010' not in text)
+ck('defaults restored', '50.000' in shown(t, 'D'))
+
+t.key('\x1d')
+sys.exit(1 if terminal.failed else 0)

@@ -4,7 +4,16 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "board.hpp"
 #include "event.hpp"
+
+// What must be done for each event, on which the minimum interval depends
+struct EventCost {
+    unsigned num_flashes = 1;
+    bool dac_before = false;     // Change DAC before charging first pixel
+    unsigned dac_between = 0;    // Number of changes to DAC between pixels
+    unsigned num_delays = 0;     // Number of delay lines to be programmed
+};
 
 // Convert events into sequences of steps to be played by the PIO. Each step is two
 // words: the state of all the GPIO pins, and the number of clock cycles for which
@@ -21,20 +30,20 @@ class EventSequenceBuilder {
 public:
     static constexpr uint32_t STEP_OVERHEAD = 4; // Clock cycles, see event_player.pio
 
-    explicit EventSequenceBuilder(uint32_t clock_hz);
+    explicit EventSequenceBuilder(uint32_t clock_hz,
+        const board::EventTimings& timings = board::event_timings());
 
     // Set the present state of the board
     void reset(int main_dac, int delay);
 
     // Add event to buffer, returning number of words, at most max_words(). If the
-    // interval is less than the minimum possible then it is increased.
-    size_t append(const Event& event, uint32_t* buffer);
+    // interval is less than the minimum possible then it is increased. The pixels in
+    // the event may be reordered, to charge first those needing no change to the DAC.
+    size_t append(Event& event, uint32_t* buffer);
     static size_t max_words(unsigned num_flashes);
 
-    // Shortest interval, in clock cycles, that is always possible for events with
-    // given number of pixels, if their intensities and delays change or not
-    uint64_t min_interval(unsigned num_flashes, bool intensities_change,
-        bool delays_change) const;
+    // Shortest interval possible, in clock cycles
+    uint64_t min_interval(const EventCost& cost) const;
 
 private:
     void step(uint32_t pins, uint64_t cycles);

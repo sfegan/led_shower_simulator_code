@@ -23,7 +23,8 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | Single LED events: fixed, random or sequential pixel, with fixed or random intensity and timing | Working in the emulator. PIO and DMA not tested on a Pico |
 | Scan of DAC values for calibration of DC mode | Working, but results are not used yet |
 | Calibration of pulsed mode | Not written yet |
-| Events with two or more pixels, images | Not written yet |
+| Two LED events: as above, with fixed or random delay between them | Working in the emulator, as above |
+| Events with many pixels, images | Not written yet |
 
 "Working" means that it builds and passes tests on a simulated Pico. The
 current version has not been tested on the board.
@@ -140,6 +141,7 @@ The menus are arranged as follows:
   * Single channel ramp (`r`)
 * Pulsed mode (`p`)
   * Single LED events (`1`)
+  * Two LED events (`2`)
 
 The settings, calibration and test menus open only with **capital letters**, to
 avoid opening them by accident.
@@ -156,10 +158,21 @@ in that direction.
 | Key | Action |
 |---|---|
 | `v` | Version of the board: "256 LED" or "64 LED (Prototype)" |
+| `r` | Reference voltage of the DACs, normally 10 V |
+| `d` | Time for the DAC voltage to settle |
+| `c` | Time to charge a pixel |
+| `x` | Time to disconnect a pixel, before the trigger or a change in voltage |
+| `t` | Duration of the trigger |
+| `s` | Time for the DS1124 delay lines to settle after a change |
+| `D` | Restore the default reference voltage and times |
+
+The times are in microseconds, and are used only in pulsed mode. The defaults are
+cautious, and set the maximum event rate. Reducing them too far does not damage
+anything, but intensities or delays will be wrong.
 
 The prototype has only rows `H` and `I`, columns `8` and `9`, and the four
-corners. The version must be saved, using Ctrl-w in the main menu, or else it
-returns to "256 LED" at the next reboot.
+corners. Settings must be saved, using Ctrl-w in the main menu, or else they return
+to their previous values at the next reboot.
 
 ### Engineering menu
 
@@ -203,6 +216,34 @@ the events after each gap are late.
 
 In Poisson mode the time between events is the minimum needed by the board plus a
 random time with an exponential distribution, with the average that was requested.
+
+### Two LED events
+
+Flashes two different pixels with each trigger, the second after a delay. The
+settings of one LED are shown at a time. Most keys are as for single LED events.
+
+| Key | Action |
+|---|---|
+| `/` | Show the settings of the other LED |
+| `p` | Pixel of this LED: fixed, random or in sequence. For LED 2 also `neighbor`: one of the eight around LED 1, chosen at random |
+| Cursors | Select the pixel of this LED, if fixed |
+| `i` | Intensity of this LED: fixed or random. For LED 2 also `same` as LED 1 |
+| `<` `>` `m`, `a` `b` | Intensity of this LED if fixed, and its limits if random |
+| `l` | Delay of LED 2 after LED 1 in ns, from 0 to 63.75 in steps of 0.25 |
+| `y` | Fixed or random delay |
+| `j` `k` | Minimum and maximum delay in ns, if random |
+| `s` `t`, `d`, `-` `f` `+`, `E` | As for single LED events, and common to both LEDs |
+
+* With LED 1 fixed and LED 2 in sequence every pixel is compared with the same
+  reference, for example to calibrate the delays. With both in sequence every
+  possible pair is flashed in turn.
+* On the prototype the corners have no neighbors, so are not used for LED 1 if LED 2
+  is a neighbor.
+* The delay line of LED 1 is always at zero. The delay lines differ from each other
+  by a nanosecond or so, which is not yet corrected, so if the delay is very short
+  then LED 2 may flash first.
+* Events are slowest, about 17 kHz, if delay lines must be changed for each event.
+  This is so if the delay is random, or if it is not zero and neither pixel is fixed.
 
 ### SPI test menu
 
@@ -348,10 +389,10 @@ loaded, but nothing is turned on.
 
 ## Saved settings
 
-Ctrl-w in the main menu saves the version of the board, and the settings of the single channel ramp (scale,
+Ctrl-w in the main menu saves everything in the settings menu, and the settings of the single channel ramp (scale,
 offset and times), DC star mode calibration (everything except the pixel), single
-channel fixed level (MAIN, SCALE and TRIM) and single LED events (everything
-except the pixel), which are loaded again at startup. It turns off the trigger and the DAC voltage
+channel fixed level (MAIN, SCALE and TRIM) and pulsed events (everything
+except the pixels), which are loaded again at startup. It turns off the trigger and the DAC voltage
 distribution first, as the Pico stops for some tens of milliseconds while
 writing.
 
@@ -369,9 +410,11 @@ Installing new firmware does not normally erase them.
 | `flasher/pixel_keys.*` | Selection of pixels with the cursor keys |
 | `flasher/*_menu.*` | The menus described above |
 | `flasher/event.hpp` | Definition of an event, and interface of event generators |
-| `flasher/single_led_generator.*` | Generator of single LED events |
+| `flasher/single_led_*`, `flasher/two_led_*` | Generator and menu for each type of event |
+| `flasher/event_menu.*` | Base of these menus, with what is common to all types |
+| `flasher/interval_generator.*` | Periodic or Poisson time between events |
 | `flasher/random.*` | Fast random numbers |
-| `flasher/event_sequence.*` | Converts events to sequences of pin states. **All timing of pulses is here** |
+| `flasher/event_sequence.*` | Converts events to sequences of pin states. **All timing of pulses is here**, other than what can be changed in the settings menu, which is in `board.hpp` |
 | `flasher/event_player.*` | Plays sequences with the PIO and DMA |
 | `flasher/event_dispatcher.*` | Runs the above on core 1 |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
@@ -385,8 +428,8 @@ the state of all the pins, and the number of clock cycles to hold it for. The PI
 plays these, fed by DMA, so the timing does not depend on either CPU. DACs and
 delay lines are set as soon as the previous event is over, but pixels are only
 charged just before the trigger, so that they do not leak. To add a new type of
-event derive from `EventGenerator`, and make a menu that configures it and passes
-it to `EventDispatcher`, as in `single_led_menu.*`.
+event derive a generator from `EventGenerator` and a menu from `EventMenu`, as in
+`single_led_generator.*` and `single_led_menu.*`.
 
 Guidelines:
 
@@ -427,24 +470,22 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] Delay of a pixel follows the value set in the SPI test menu, and programming
       one pixel does not change others
 - [ ] First flashes: one fixed pixel at 100 Hz
-- [ ] Shorten the estimated times at the top of `event_sequence.cpp` if possible:
-      charging, disconnecting and DAC settling
+- [ ] Shorten the times in the settings menu if possible: DAC settling, charging and
+      disconnecting, and settling of the delay lines (50 µs is their maximum)
 - [ ] Leakage of the pixel capacitors: light against time from charge to trigger
 
 ### Firmware to write
 
 - [ ] Adjustable time from charge to trigger, needed for the leakage test
-- [ ] Two-pixel events: fixed or random pixels, intensities, delay between them (0 to
-      about 64 ns, the range of the DS1124) and time between events. The DS1124
-      needs 50 µs to settle, so with random delays the limit is about 17 kHz
+- [ ] Maximum distance between random pairs of pixels in two LED events
+- [ ] Correct the delays for differences between delay lines, once calibrated. The
+      first pixel will need a small delay, so that corrections can be of either sign
 - [ ] Other distributions of random intensity than uniform. Use
       `ByteDistribution::set_weights`
 - [ ] Events with many pixels, with a model for the number and their intensities
 - [ ] Table of DC calibration results for each pixel, and setting the brightness of a
       star from it. Decide on the format after the first real scans
 - [ ] Calibration of pulsed mode: intensity and delay of each pixel
-- [ ] Reference voltage as a setting, in case the board is used with 12 V. It is now
-      fixed at 10 V in `board.hpp`
 
 ### Other
 

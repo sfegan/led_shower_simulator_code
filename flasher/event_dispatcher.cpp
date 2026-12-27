@@ -14,8 +14,6 @@ namespace {
     // Limit on what is generated for each buffer, so that the number of events is
     // updated often. With several buffers core 1 still has plenty of time in hand.
     constexpr unsigned BUFFERS_PER_SECOND = 20;
-
-    constexpr uint32_t DELAY_SETTLE_US = 50; // DS1124
 }
 
 void EventDispatcher::start(EventGenerator* generator, int scale_dac, int trim_dac)
@@ -70,13 +68,13 @@ void EventDispatcher::run()
     board::pulse_trigger(); // Discharge any pixels that are charged
     board::write_all_dacs(0, scale_dac_, trim_dac_);
     board::select_dac(board::DAC::MAIN);
-    board::program_all_delays(0);
-    board::wait_us(DELAY_SETTLE_US);
+    board::program_all_delays(generator_->initial_delay());
+    board::wait_us(board::event_timings().delay_settle/1000 + 1);
     board::all_low();
 
     const uint32_t clock_hz = EventPlayer::clock_hz();
     EventSequenceBuilder builder(clock_hz);
-    builder.reset(0, 0);
+    builder.reset(0, generator_->initial_delay());
     Event event;
     event.flashes.reserve(generator_->max_flashes());
     const size_t max_event_words = builder.max_words(generator_->max_flashes());

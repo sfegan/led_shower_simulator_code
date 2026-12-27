@@ -27,4 +27,8 @@ public:
 
     // Maximum number of pixels in any event
     virtual unsigned max_flashes() const = 0;
+
+    // Value to which all delay lines are set before the first event. A good choice
+    // can avoid having to program them during the events.
+    virtual uint8_t initial_delay() const { return 0; }
 };

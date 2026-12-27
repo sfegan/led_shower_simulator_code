@@ -10,15 +10,19 @@ target_sources(flasher PRIVATE flasher.cpp
         dc_ramp_menu.cpp
         engineering_menu.cpp
         event_dispatcher.cpp
+        event_menu.cpp
         event_player.cpp
         event_sequence.cpp
+        interval_generator.cpp
         keypress_menu.cpp
         main_menu.cpp
         pixel_keys.cpp
         random.cpp
         single_led_generator.cpp
         single_led_menu.cpp
-        spi_test_menu.cpp)
+        spi_test_menu.cpp
+        two_led_generator.cpp
+        two_led_menu.cpp)
 
 # pull in common dependencies
 target_link_libraries(flasher PRIVATE

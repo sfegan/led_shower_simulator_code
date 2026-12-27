@@ -80,6 +80,20 @@ bool is_pixel_fitted(int row, int col);
 // pick a random element from this list.
 const std::vector<Pixel>& fitted_pixels();
 
+// ---- Durations of the parts of pulsed events, in ns ----
+
+// Defaults are cautious. Those marked * are estimates, to be checked on the board.
+struct EventTimings {
+    uint32_t dac_settle   = 2000;   // * DAC (100ns) and two op-amps
+    uint32_t charge       = 1000;   // * Drivers turn on in 0.3us, then pixel charges
+    uint32_t disconnect   = 600;    // * Drivers turn off in 0.3 to 0.5us
+    uint32_t trigger      = 200;    // DS1124 needs 40ns, pixel discharges in 100ns
+    uint32_t delay_settle = 50000;  // DS1124 maximum after a change in delay
+};
+
+const EventTimings& event_timings();
+void set_event_timings(const EventTimings& timings);
+
 // ---- Pixel selection ----
 
 void select_pixel(int row, int col);
@@ -93,14 +107,17 @@ void write_dac(DAC dac, int value); // Select DAC and latch value into it
 void write_all_dacs(int main, int scale, int trim);
 
 // Voltages of the DAC chain:
-//   VDIST = DAC_REFERENCE x (SCALE/256 x MAIN/256 + TRIM/256)
+//   VDIST = dac_reference() x (SCALE/256 x MAIN/256 + TRIM/256)
 // The board stops following this formula at about MAX_LINEAR_VDIST
-constexpr float DAC_REFERENCE    = 10.0f;
-constexpr float MAX_LINEAR_VDIST = 11.5f;
+constexpr float DEFAULT_DAC_REFERENCE = 10.0f;
+constexpr float MAX_LINEAR_VDIST      = 11.5f;
 
-constexpr float main_dac_step(int scale) { return DAC_REFERENCE*scale/65536.0f; }
-constexpr float calculate_vdist(int main, int scale, int trim) {
-    return main*main_dac_step(scale) + DAC_REFERENCE*trim/256.0f;
+float dac_reference();
+void set_dac_reference(float voltage);
+
+inline float main_dac_step(int scale) { return dac_reference()*scale/65536.0f; }
+inline float calculate_vdist(int main, int scale, int trim) {
+    return main*main_dac_step(scale) + dac_reference()*trim/256.0f;
 }
 
 // Highest value of MAIN for which VDIST does not exceed MAX_LINEAR_VDIST

@@ -26,7 +26,7 @@ target_compile_options(firmware PUBLIC ${TEST_OPTIONS})
 target_link_options(firmware PUBLIC -fsanitize=address,undefined)
 
 foreach(TEST board ramp fixed_level storage_and_input calibration_scan pixel_keys
-        event_sequence)
+        event_sequence two_led_generator)
     add_executable(${TEST}_test ${TEST}_test.cpp)
     target_link_libraries(${TEST}_test firmware)
     add_test(NAME ${TEST} COMMAND ${TEST}_test)
@@ -43,7 +43,7 @@ add_test(NAME event_player COMMAND event_player_test)
 add_subdirectory(../emulator emulator)
 find_program(PYTHON3 python3)
 if(PYTHON3)
-    foreach(TEST emulator events single_led)
+    foreach(TEST emulator events single_led two_led)
         add_custom_target(${TEST}_copy ALL DEPENDS flasher_emulator
             COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:flasher_emulator> ${CMAKE_BINARY_DIR}/${TEST}_emulator)
         add_test(NAME ${TEST} COMMAND ${PYTHON3} ${CMAKE_CURRENT_LIST_DIR}/${TEST}_test.py

@@ -55,6 +55,8 @@ namespace {
     }
 
     board::Version board_version = board::Version::FULL_256;
+    float dac_reference_voltage = board::DEFAULT_DAC_REFERENCE;
+    board::EventTimings timings;
 
     std::vector<board::Pixel> find_fitted_pixels()
     {
@@ -184,6 +186,26 @@ void board::select_pixel(int row, int col)
     gpio_put_masked(ROW_MASK | COL_MASK,
         ((uint32_t(row) << ROW_A_BASE_PIN) & ROW_MASK)
         | ((uint32_t(col) << COL_A_BASE_PIN) & COL_MASK));
+}
+
+float board::dac_reference()
+{
+    return dac_reference_voltage;
+}
+
+void board::set_dac_reference(float voltage)
+{
+    dac_reference_voltage = voltage;
+}
+
+const board::EventTimings& board::event_timings()
+{
+    return timings;
+}
+
+void board::set_event_timings(const EventTimings& new_timings)
+{
+    timings = new_timings;
 }
 
 int board::max_main_dac(int scale, int trim)

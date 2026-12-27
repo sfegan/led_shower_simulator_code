@@ -5,7 +5,7 @@
 #include "menu.hpp"
 #include "saved_state.hpp"
 
-// Settings that describe the hardware
+// Settings that describe the hardware, which are used by all of the other menus
 class ConfigurationMenu: public SimpleItemValueMenu, public SavedStateSupplierConsumer {
 public:
     ConfigurationMenu();
@@ -22,6 +22,13 @@ public:
 private:
     enum MenuItemPositions {
         MIP_BOARD_VERSION,
+        MIP_REFERENCE,
+        MIP_DAC_SETTLE,
+        MIP_CHARGE,
+        MIP_DISCONNECT,
+        MIP_TRIGGER,
+        MIP_DELAY_SETTLE,
+        MIP_DEFAULTS,
         MIP_EXIT,
         MIP_EMPTY_LINE,
         MIP_NOTE,
@@ -30,5 +37,6 @@ private:
 
     static std::vector<MenuItem> make_menu_items();
 
-    void set_board_version_value(bool draw = true);
+    void set_values(bool draw = true);
+    void change_time(uint32_t& time_ns, float min_us, int iitem);
 };

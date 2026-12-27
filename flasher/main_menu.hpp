@@ -12,6 +12,7 @@
 #include "single_led_menu.hpp"
 #include "spi_test_menu.hpp"
 #include "sub_menu.hpp"
+#include "two_led_menu.hpp"
 
 class MainMenu: public SimpleItemValueMenu, public SavedStateManager {
 public:
@@ -57,6 +58,7 @@ private:
 
     // Pulsed mode
     SingleLEDMenu single_led_menu_;
+    TwoLEDMenu two_led_menu_;
     SubMenu pulsed_menu_;
 
     ConfigurationMenu configuration_menu_;
