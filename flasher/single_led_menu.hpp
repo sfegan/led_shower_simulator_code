@@ -54,6 +54,7 @@ private:
     uint64_t min_interval() const;  // Clock cycles
     double max_rate() const;        // Hz
     void apply_limits();            // On voltage and frequency
+    void change_frequency(bool increase, bool fast);
     void start();
     void stop();
 

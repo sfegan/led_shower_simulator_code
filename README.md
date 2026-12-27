@@ -20,7 +20,7 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | DC ("star") mode on one pixel, at a fixed level or with ramp up and down | Working |
 | Programming the delay of one pixel, and test triggers | Working |
 | Saving settings to flash | Working |
-| Single LED events: fixed or random pixel, intensity and timing | Working in the emulator. PIO and DMA not tested on a Pico |
+| Single LED events: fixed, random or sequential pixel, with fixed or random intensity and timing | Working in the emulator. PIO and DMA not tested on a Pico |
 | Scan of DAC values for calibration of DC mode | Working, but results are not used yet |
 | Calibration of pulsed mode | Not written yet |
 | Events with two or more pixels, images | Not written yet |
@@ -184,14 +184,15 @@ Flashes one pixel at a time, continuously.
 
 | Key | Action |
 |---|---|
-| `p` | Same pixel each time, or a random one of those fitted on the board |
+| `p` | Same pixel each time, a random one, or all in sequence. Only pixels fitted on the board are used, and the sequence repeats in order of cell number |
 | Cursors | Select the pixel, if fixed |
 | `i` | Same intensity each time, or random |
 | `<` `>` `m` | Decrease, increase or set the intensity (MAIN DAC), if fixed |
 | `a` `b` | Minimum and maximum intensity, if random. All values are equally likely |
 | `s` `t` | Set the SCALE and TRIM DACs |
 | `d` | Periodic or Poisson distribution of the time between events |
-| `f` | Average frequency, from 0.1 Hz to the maximum shown |
+| `f` | Set average frequency in Hz, from 0.1 Hz to the maximum shown |
+| `-` `+` | Decrease or increase the frequency. The step depends on the frequency, and is ten times larger if the key is held down |
 | `E` | Start or stop |
 
 Settings cannot be changed while running. Leaving the menu stops the events. The

@@ -6,9 +6,16 @@
 #include "event.hpp"
 #include "random.hpp"
 
+// Values are saved in flash so should not be changed
+enum class PixelMode {
+    FIXED    = 0,
+    RANDOM   = 1,
+    SEQUENCE = 2   // All pixels that are fitted, in order of cell number, repeatedly
+};
+
 struct SingleLEDSettings {
-    bool random_pixel = false;
-    int row = 0;                // If not random
+    PixelMode pixel_mode = PixelMode::FIXED;
+    int row = 0;                // If fixed
     int col = 0;
     bool random_intensity = false;
     int intensity = 128;        // If not random
@@ -34,6 +41,7 @@ private:
     ExponentialDistribution exponential_;
     ByteDistribution intensity_distribution_;
     std::vector<board::Pixel> pixels_;
+    unsigned next_pixel_ = 0;            // In sequence
 
     uint64_t min_interval_ = 0;
     uint64_t mean_random_interval_ = 0;  // In addition to minimum

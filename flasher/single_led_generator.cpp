@@ -13,6 +13,7 @@ void SingleLEDGenerator::configure(const SingleLEDSettings& settings, uint32_t c
     settings_ = settings;
     rng_.set_seed(seed);
     pixels_ = board::fitted_pixels();
+    next_pixel_ = 0;
     intensity_distribution_.set_uniform(settings.min_intensity, settings.max_intensity);
 
     double period = std::max(double(clock_hz)/settings.frequency, double(min_interval));
@@ -36,14 +37,17 @@ void SingleLEDGenerator::generate(Event& event)
     }
 
     PixelFlash flash;
-    if(settings_.random_pixel) {
-        const auto& pixel = pixels_[rng_.next_below(pixels_.size())];
-        flash.row = pixel.row;
-        flash.col = pixel.col;
-    } else {
-        flash.row = settings_.row;
-        flash.col = settings_.col;
+    board::Pixel pixel = { settings_.row, settings_.col };
+    if(settings_.pixel_mode == PixelMode::RANDOM) {
+        pixel = pixels_[rng_.next_below(pixels_.size())];
+    } else if(settings_.pixel_mode == PixelMode::SEQUENCE) {
+        pixel = pixels_[next_pixel_];
+        if(++next_pixel_ == pixels_.size()) {
+            next_pixel_ = 0;
+        }
     }
+    flash.row = pixel.row;
+    flash.col = pixel.col;
     flash.intensity = settings_.random_intensity ?
         intensity_distribution_.next(rng_) : settings_.intensity;
     flash.delay = 0;
