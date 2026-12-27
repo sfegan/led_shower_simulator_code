@@ -165,13 +165,14 @@ in that direction.
 | `t` | Duration of the trigger |
 | `s` | Time for the DS1124 delay lines to settle after a change |
 | `D` | Restore the default reference voltage and times |
+| Ctrl-w | Save the settings of all menus to flash, as in the main menu |
 
 The times are in microseconds, and are used only in pulsed mode. The defaults are
 cautious, and set the maximum event rate. Reducing them too far does not damage
 anything, but intensities or delays will be wrong.
 
 The prototype has only rows `H` and `I`, columns `8` and `9`, and the four
-corners. Settings must be saved, using Ctrl-w in the main menu, or else they return
+corners. Settings must be saved, using Ctrl-w, or else they return
 to their previous values at the next reboot.
 
 ### Engineering menu
@@ -389,7 +390,7 @@ loaded, but nothing is turned on.
 
 ## Saved settings
 
-Ctrl-w in the main menu saves everything in the settings menu, and the settings of the single channel ramp (scale,
+Ctrl-w in the main menu or settings menu saves everything in the settings menu, and the settings of the single channel ramp (scale,
 offset and times), DC star mode calibration (everything except the pixel), single
 channel fixed level (MAIN, SCALE and TRIM) and pulsed events (everything
 except the pixels), which are loaded again at startup. It turns off the trigger and the DAC voltage
@@ -419,7 +420,7 @@ Installing new firmware does not normally erase them.
 | `flasher/event_dispatcher.*` | Runs the above on core 1 |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
 | `tests/` | Tests that run on a computer |
-| `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
+| `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/save_popup.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
 | `common/saved_state.*` | Storage of settings in flash |
 | `common/build_date.*` | Finds the most recent build date of all the files, shown in the main menu |
 

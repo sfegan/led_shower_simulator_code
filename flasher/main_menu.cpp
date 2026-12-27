@@ -5,6 +5,7 @@
 #include "keypress_menu.hpp"
 #include "event_dispatcher.hpp"
 #include "popup_menu.hpp"
+#include "save_popup.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -50,7 +51,8 @@ MainMenu::MainMenu():
         {'r', "Single channel ramp", &dc_ramp_menu_}}),
     pulsed_menu_("Pulsed mode", {
         {'1', "Single LED events", &single_led_menu_},
-        {'2', "Two LED events", &two_led_menu_}})
+        {'2', "Two LED events", &two_led_menu_}}),
+    configuration_menu_(*this)
 {
     timer_interval_us_ = 1000000; // 1Hz
     add_saved_state_supplier(&configuration_menu_);
@@ -99,14 +101,7 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
         }
         break;
     case 23: /* ctrl-w */
-        {
-            bool saved = save_state();
-            PopupMenu popup(saved ? std::string("Settings saved to flash")
-                : std::string("Save FAILED: ") + last_error(), saved ? 2 : 0, true,
-                this, "Save settings");
-            popup.event_loop();
-            this->redraw();
-        }
+        save_state_with_popup(*this, this);
         break;
     case 11: /* ctrl-K : secret keypress menu */
         {

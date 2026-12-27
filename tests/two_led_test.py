@@ -103,8 +103,10 @@ t.key('q')
 text = shown(t, 'S', 0.3)
 ck('settings menu', '50.000' in text and '10.000' in text)
 t.typ('s5\rt.01\r')
-text = shown(t, 'q') + shown(t, '\x17', 0.4)
+t.pump(0.8)  # Refused value is shown as cancelled
+ck('saved from settings menu', 'Settings saved' in shown(t, '\x17', 0.4))
 t.pump(2.2)
+t.key('q', 0.3)
 t.key('p', 0.3)
 before = shown(t, '2', 0.4)
 for i in range(12):

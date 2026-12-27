@@ -5,6 +5,7 @@
 #include "build_date.hpp"
 #include "configuration_menu.hpp"
 #include "input_menu.hpp"
+#include "save_popup.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -25,8 +26,9 @@ namespace {
     }
 }
 
-ConfigurationMenu::ConfigurationMenu():
-    SimpleItemValueMenu(make_menu_items(), "Settings")
+ConfigurationMenu::ConfigurationMenu(SavedStateManager& saved_state_manager):
+    SimpleItemValueMenu(make_menu_items(), "Settings"),
+    saved_state_manager_(saved_state_manager)
 {
     timer_interval_us_ = 1000000; // 1Hz
     set_values(false);
@@ -43,8 +45,9 @@ std::vector<SimpleItemValueMenu::MenuItem> ConfigurationMenu::make_menu_items()
     menu_items.at(MIP_TRIGGER)       = {"t       : Duration of trigger (us)", 8, ""};
     menu_items.at(MIP_DELAY_SETTLE)  = {"s       : Time for delay lines to settle (us)", 8, ""};
     menu_items.at(MIP_DEFAULTS)      = {"D       : Restore default reference and times", 0, ""};
+    menu_items.at(MIP_SAVE)          = {"Ctrl-w  : Save settings of all menus to flash", 0, ""};
     menu_items.at(MIP_EXIT)          = {"q       : Exit menu", 0, ""};
-    menu_items.at(MIP_NOTE)          = {"Times are for pulsed mode. Use Ctrl-w in the main menu to save", 0, ""};
+    menu_items.at(MIP_NOTE)          = {"Times are for pulsed mode only", 0, ""};
     return menu_items;
 }
 
@@ -113,6 +116,9 @@ bool ConfigurationMenu::process_key_press(int key, int key_count, int& return_co
         timings = board::EventTimings();
         reference = board::DEFAULT_DAC_REFERENCE;
         break;
+    case 23: /* ctrl-w */
+        save_state_with_popup(saved_state_manager_, this);
+        return true;
     case 'q':
     case 'Q':
         return_code = 0;

@@ -13,6 +13,7 @@ target_sources(menu_common INTERFACE
         ${CMAKE_CURRENT_LIST_DIR}/menu_event_loop.cpp
         ${CMAKE_CURRENT_LIST_DIR}/popup_menu.cpp
         ${CMAKE_CURRENT_LIST_DIR}/reboot_menu.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/save_popup.cpp
         ${CMAKE_CURRENT_LIST_DIR}/saved_state.cpp
         ${CMAKE_CURRENT_LIST_DIR}/sub_menu.cpp)
 
