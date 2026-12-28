@@ -47,7 +47,7 @@ std::vector<SimpleItemValueMenu::MenuItem> TwoLEDMenu::make_menu_items()
     menu_items.at(MIP_DELAY)           = {"y, l       : Delay of LED 2 (ns), or RND", 6, ""};
     menu_items.at(MIP_DELAY_RANGE)     = {"j, k       : Minimum and maximum if RND (ns)", 11, ""};
     menu_items.at(MIP_TIMING_MODE)     = {"d          : Periodic or Poisson events", 8, ""};
-    menu_items.at(MIP_FREQUENCY)       = {"-/f/+      : Average frequency (enter in Hz)", 11, ""};
+    menu_items.at(MIP_FREQUENCY)       = {"-/f/+      : Average frequency, e.g. 20k, 2M", 11, ""};
     menu_items.at(MIP_RUN)             = {"E          : Start / stop events", 4, ""};
     menu_items.at(MIP_EXIT)            = {"q          : Stop events and exit menu", 0, ""};
     return menu_items;

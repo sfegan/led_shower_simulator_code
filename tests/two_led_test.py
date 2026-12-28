@@ -114,9 +114,7 @@ t.pump(2.2)
 t.key('q', 0.3)
 t.key('p', 0.3)
 before = shown(t, '2', 0.4)
-for i in range(12):
-    t.key('\x02', 0.06)
-t.pump(1)
+ck('reboots', t.reboot())
 t.key('p', 0.3)
 after = shown(t, '2', 0.4)
 # With 5us for the delay lines: 5 + 2 x 28 x 0.064 + 3.7us and time for the DAC

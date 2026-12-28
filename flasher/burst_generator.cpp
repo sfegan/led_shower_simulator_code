@@ -8,10 +8,10 @@
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
 
-    // Shortest time allowed between pulses. By simulation flashes have about half of
-    // their full size at 200ns, and are almost constant above 500ns.
-    constexpr double MIN_PERIOD   = 200e-9;
-    constexpr double MIN_RECHARGE = 100e-9;
+    // Shortest time allowed between triggers, as needed by the DS1124. By simulation
+    // flashes have their full size if the period is above 500ns, about half at 200ns,
+    // and are very small at the limit.
+    constexpr double MIN_RECHARGE = 40e-9;
 
     constexpr double CONNECT_TIME    = 10e-6;   // Before first pulse
     constexpr double DISCONNECT_TIME = 1e-6;    // Drivers take 0.3 to 0.5us to turn off
@@ -29,8 +29,7 @@ uint32_t BurstGenerator::period(double frequency, uint32_t clock_hz)
 
 uint32_t BurstGenerator::min_period(const BurstSettings& settings, uint32_t clock_hz)
 {
-    return std::max(cycles(MIN_PERIOD, clock_hz),
-        cycles(settings.trigger_time_ns*1e-9, clock_hz) + cycles(MIN_RECHARGE, clock_hz));
+    return cycles(settings.trigger_time_ns*1e-9, clock_hz) + cycles(MIN_RECHARGE, clock_hz);
 }
 
 void BurstGenerator::configure(const BurstSettings& settings, double frequency)
@@ -49,6 +48,8 @@ void BurstGenerator::start(uint32_t clock_hz)
         | (uint32_t(settings_.col) << COL_A_BASE_PIN) | (1U << DAC_EN_PIN);
     connected_ = false;
     num_left_ = settings_.num_pulses;
+    ready_buffers_.clear();
+    ready_buffers_.reserve(16);
 }
 
 size_t BurstGenerator::fill(uint32_t* buffer, size_t max_words, uint64_t max_duration,
@@ -77,6 +78,24 @@ size_t BurstGenerator::fill(uint32_t* buffer, size_t max_words, uint64_t max_dur
     if(not continuous) {
         n = std::min(n, num_left_ - 1);
     }
+
+    // At the highest rates it would take too long to write each buffer again, so use
+    // those that have the correct pulses already
+    const bool only_pulses = next_word == buffer and n > 0 and (continuous or num_left_ - n > 1);
+    auto ready = std::find_if(ready_buffers_.begin(), ready_buffers_.end(),
+        [buffer](const ReadyBuffer& b) { return b.buffer == buffer; });
+    if(ready != ready_buffers_.end()) {
+        if(only_pulses and ready->num_pulses == n) {
+            num_triggers = n;
+            num_left_ -= continuous ? 0 : n;
+            return 4*n;
+        }
+        ready_buffers_.erase(ready);
+    }
+    if(only_pulses and ready_buffers_.size() < ready_buffers_.capacity()) {
+        ready_buffers_.push_back({buffer, n});
+    }
+
     for(uint32_t i=0; i<n; ++i) {
         *next_word++ = connected_pins_ | TRIGGER;
         *next_word++ = trigger_ - STEP_OVERHEAD;

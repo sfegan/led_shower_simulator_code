@@ -20,6 +20,17 @@
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
 
+    bool parse_input(const std::string& s, int& value, ValidInput)
+    {
+        return InplaceInputMenu::parse_value(s, value);
+    }
+
+    bool parse_input(const std::string& s, float& value, ValidInput valid_input)
+    {
+        return valid_input == VI_SUFFIXED ? InplaceInputMenu::parse_suffixed_value(s, value)
+            : InplaceInputMenu::parse_value(s, value);
+    }
+
     template<typename T> bool do_input_value_in_range(T& value, T value_min, T value_max,
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
         ValidInput valid_input, int col_offset)
@@ -28,7 +39,7 @@ namespace {
         InplaceInputMenu input(rc_getter, max_value_size, valid_input, true, base_menu);
         if(input.event_loop()==1 and input.get_value().size()!=0) {
             T x;
-            if(InplaceInputMenu::parse_value(input.get_value(), x)
+            if(parse_input(input.get_value(), x, valid_input)
                     and x>=value_min and x<=value_max) {
                 value = x;
                 return true;
@@ -159,6 +170,11 @@ bool InplaceInputMenu::is_valid(int key)
             }
         }
         return false;
+    case VI_SUFFIXED:
+        if(value_.size()!=0 and (value_.back()=='k' or value_.back()=='M'))return false;
+        if(key=='k' or key=='M')return value_.size()!=0 and value_!=".";
+        if(key=='.')return value_.find('.') == std::string::npos;
+        return isdigit(key) and value_!="0";
     case VI_INTEGER:
         if(value_.size()==0)return key=='-' or isdigit(key);
         else if(value_.size()==1)return isdigit(key) and value_[0]!='0' and (value_[0]!='-' or key!='0');
@@ -266,6 +282,30 @@ bool InplaceInputMenu::input_value_in_range(float& value, float value_min, float
 {
     return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
         max_value_size, value_min<0 ? VI_FLOAT : VI_POSITIVE_FLOAT, col_offset);
+}
+
+bool InplaceInputMenu::input_suffixed_value_in_range(float& value, float value_min,
+    float value_max, SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
+    int col_offset)
+{
+    return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
+        max_value_size, VI_SUFFIXED, col_offset);
+}
+
+bool InplaceInputMenu::parse_suffixed_value(const std::string& s, float& value)
+{
+    float multiplier = 1;
+    std::string number = s;
+    if(not s.empty() and (s.back() == 'k' or s.back() == 'M')) {
+        multiplier = s.back() == 'k' ? 1e3f : 1e6f;
+        number.pop_back();
+    }
+    float x;
+    if(not parse_value(number, x)) {
+        return false;
+    }
+    value = x*multiplier;
+    return true;
 }
 
 bool InplaceInputMenu::parse_value(const std::string& s, int& value)

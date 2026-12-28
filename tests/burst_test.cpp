@@ -45,7 +45,9 @@ void test(double frequency, int num_pulses, float trigger_ns, uint32_t clock_hz,
     const uint32_t connect = 1U << DAC_EN_PIN;
     const uint32_t trigger = 1U << TRIG_PIN;
 
-    std::vector<uint32_t> buffer(max_words);
+    // Used in turn, keeping their contents, as by the event player
+    std::vector<std::vector<uint32_t>> buffers(4, std::vector<uint32_t>(max_words));
+    unsigned ibuffer = 0;
     uint64_t time = 0;
     uint64_t last_rise = 0;
     int num_rises = 0;
@@ -58,6 +60,7 @@ void test(double frequency, int num_pulses, float trigger_ns, uint32_t clock_hz,
     bool charged = false;
     while(num_after < 5) {
         uint32_t n = 0;
+        auto& buffer = buffers[ibuffer++ % 4];
         size_t num_words = generator.fill(buffer.data(), max_words, clock_hz/20, n);
         safe = safe and num_words > 0 and num_words <= max_words and num_words % 2 == 0;
         for(size_t i=0; i<num_words; i+=2) {
@@ -76,7 +79,7 @@ void test(double frequency, int num_pulses, float trigger_ns, uint32_t clock_hz,
             }
             if((new_pins & connect) and not (new_pins & trigger)) {
                 charged = true;
-                widths = widths and cycles >= uint64_t(90e-9*clock_hz);
+                widths = widths and cycles >= uint64_t(39e-9*clock_hz);
             }
             pins = new_pins;
             time += cycles;
@@ -108,6 +111,9 @@ int main()
         }
     }
     test(5e6, 12345, 60, 125000000, 1024);
+    test(12.5e6, 12345, 40, 125000000, 1024);
+    test(12.5e6, 5432, 40, 150000000, 1024);
+    test(12.5e6, 0, 40, 125000000, 1024);
     test(1e9, 1000, 40, 125000000, 1024);  // Limited to maximum
     test(1e6, 777, 900, 125000000, 1024);
     test(1234.5, 300, 60, 125000000, 1024);

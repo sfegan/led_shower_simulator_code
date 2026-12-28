@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "sequence.hpp"
 
 struct BurstSettings {
@@ -38,4 +40,11 @@ private:
     uint32_t connected_pins_ = 0;
     bool connected_ = false;
     uint32_t num_left_ = 0;
+
+    // Buffers that contain only pulses, so can be played again as they are
+    struct ReadyBuffer {
+        const uint32_t* buffer;
+        uint32_t num_pulses;
+    };
+    std::vector<ReadyBuffer> ready_buffers_;
 };

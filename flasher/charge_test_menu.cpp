@@ -283,7 +283,8 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
         break;
     case 'l':
     case 'L':
-        input(settings_.logger_frequency, 0, MAX_LOGGER_FREQUENCY, MIP_LOGGER);
+        InplaceInputMenu::input_suffixed_value_in_range(settings_.logger_frequency, 0,
+            MAX_LOGGER_FREQUENCY, this, MIP_LOGGER, 10);
         break;
     case 'x':
     case 'X':

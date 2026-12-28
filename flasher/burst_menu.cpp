@@ -38,7 +38,7 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_SCALE)      = {"s       : SCALE DAC (VREF)", 3, ""};
     menu_items.at(MIP_TRIM)       = {"t       : TRIM DAC (VTRIM)", 3, ""};
     menu_items.at(MIP_TRIGGER)    = {"x       : Duration of trigger (ns)", 6, ""};
-    menu_items.at(MIP_FREQUENCY)  = {"-/f/+   : Frequency (enter in Hz)", 12, ""};
+    menu_items.at(MIP_FREQUENCY)  = {"-/f/+   : Frequency, e.g. 200, 20k, 2M", 12, ""};
     menu_items.at(MIP_NUM_PULSES) = {"n       : Number of pulses, 0 if continuous", 10, ""};
     menu_items.at(MIP_RUN)        = {"E       : Start / stop pulses", 4, ""};
     menu_items.at(MIP_EXIT)       = {"q       : Stop pulses and exit menu", 0, ""};

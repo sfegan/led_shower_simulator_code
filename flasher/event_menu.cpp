@@ -42,6 +42,9 @@ std::string EventMenu::format_rate(double rate)
     if(rate < 1000) {
         return format_value("%.1f Hz", rate);
     }
+    if(rate >= 1e6) {
+        return format_value(rate < 1e7 ? "%.3f MHz" : "%.2f MHz", rate*1e-6);
+    }
     rate *= 0.001;
     return format_value(rate < 10 ? "%.3f kHz" : (rate < 100 ? "%.2f kHz" : "%.1f kHz"), rate);
 }
@@ -50,7 +53,8 @@ std::string EventMenu::frequency() const
 {
     // Unlike the other rates show all digits that can be set with the +/- keys
     return frequency_ < 1000 ? format_value("%.1f Hz", frequency_) :
-        format_value("%.3f kHz", frequency_*0.001);
+        frequency_ < 1e6f ? format_value("%.3f kHz", frequency_*0.001) :
+        format_value("%.3f MHz", frequency_*1e-6);
 }
 
 std::string EventMenu::vdist(int main) const
@@ -196,7 +200,7 @@ bool EventMenu::process_key_press(int key, int key_count, int& return_code,
             break;
         case 'f':
         case 'F':
-            InplaceInputMenu::input_value_in_range(frequency_, MIN_FREQUENCY,
+            InplaceInputMenu::input_suffixed_value_in_range(frequency_, MIN_FREQUENCY,
                 float(max_rate()), this, common_items_.frequency, 10);
             break;
         default:

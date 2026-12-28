@@ -209,7 +209,7 @@ Flashes one pixel at a time, continuously.
 | `a` `b` | Minimum and maximum intensity, if random. All values are equally likely |
 | `s` `t` | Set the SCALE and TRIM DACs |
 | `d` | Periodic or Poisson distribution of the time between events |
-| `f` | Set average frequency in Hz, from 0.1 Hz to the maximum shown |
+| `f` | Set average frequency in Hz, from 0.1 Hz to the maximum shown. Add `k` or `M` for kHz or MHz, for example `2.5k`. This is so wherever a frequency is entered |
 | `-` `+` | Decrease or increase the frequency. The step depends on the frequency, and is ten times larger if the key is held down |
 | `E` | Start or stop |
 
@@ -256,7 +256,7 @@ for both. Most keys are as for single LED events.
 
 ### Burst pulse mode
 
-Flashes one pixel periodically at up to 5 MHz, for example to test the dead time and
+Flashes one pixel periodically at up to 12.5 MHz, for example to test the dead time and
 buffers of a camera. This is much faster than single LED events, as the pixel stays
 connected to `VDIST` and charges again as soon as each trigger ends.
 
@@ -265,14 +265,17 @@ connected to `VDIST` and charges again as soon as each trigger ends.
 | Cursors | Select pixel |
 | `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
 | `x` | Duration of each trigger, from 40 to 1000 ns |
-| `-` `f` `+` | Frequency. The time between pulses, which is a whole number of clock cycles, is also shown |
+| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger: 12.5 MHz with 40 ns, and 9.6 MHz with 60 ns. The time between pulses, which is a whole number of clock cycles, is also shown |
 | `n` | Number of pulses, after which it stops, or 0 to continue until stopped |
 | `E` | Start or stop |
 
 Things to know, all from a simple simulation that must be checked on the board:
 
 * Flashes are almost the same size up to about 2 MHz. Above that there is not enough
-  time to charge, and at 5 MHz they have about half of the full size.
+  time to charge: at 5 MHz they have about half of the full size, and by 10 MHz may be
+  too small to see.
+* Above about 8 MHz there may be one longer interval in every 255 pulses, when the DMA
+  goes on to the next buffer. This is not counted as a gap.
 * The first flash is a few percent brighter than the rest.
 * They are brighter and longer than other flashes at the same voltage, as charge stored
   on the line to the row of pixels is added to that of the pixel itself.
@@ -551,7 +554,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] Shorten the times in the settings menu if possible: DAC settling, charging and
       disconnecting, and settling of the delay lines (50 µs is their maximum)
 - [ ] Charge, discharge and leakage times of pixels, with the charge and hold test
-- [ ] Burst pulse mode: size and length of flashes as a function of frequency and voltage
+- [ ] Burst pulse mode: spacing of the pulses above 8 MHz (a bare Pico is enough), and size and length of flashes as a function of frequency and voltage
 
 ### Firmware to write
 

@@ -4,7 +4,8 @@
 
 #include "menu.hpp"
 
-enum ValidInput { VI_STRING, VI_FLOAT, VI_POSITIVE_FLOAT, VI_INTEGER, VI_NATURAL };
+// VI_SUFFIXED is a positive number that can be followed by k or M, e.g. 2.5M
+enum ValidInput { VI_STRING, VI_FLOAT, VI_POSITIVE_FLOAT, VI_INTEGER, VI_NATURAL, VI_SUFFIXED };
  
 class InplaceInputMenu: public Menu {
 public:
@@ -32,9 +33,15 @@ public:
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
         int col_offset = 0);
 
+    // As above, but k or M can be added to multiply by a thousand or a million
+    static bool input_suffixed_value_in_range(float& value, float value_min, float value_max,
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
+        int col_offset = 0);
+
     // Convert string to number, returning false if it isn't one, e.g. "-" or "."
     static bool parse_value(const std::string& s, int& value);
     static bool parse_value(const std::string& s, float& value);
+    static bool parse_suffixed_value(const std::string& s, float& value);
         
 private:
     void draw_value();
