@@ -18,6 +18,8 @@ namespace {
     constexpr float MIN_LONG_TIME  = 0.001f;    // Hold and wait, ms
     constexpr float MAX_LONG_TIME  = 100000.0f;
     constexpr float MAX_LOGGER_FREQUENCY = 100000.0f; // Hz
+    constexpr int MAX_HOLD_TIMES = 100;
+    constexpr int MAX_REPEATS = 9999;
 
     std::string format_value(const char* format, double value)
     {
@@ -38,15 +40,18 @@ std::vector<SimpleItemValueMenu::MenuItem> ChargeTestMenu::make_menu_items()
 {
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
     menu_items.at(MIP_CYCLES)     = {"Number of cycles", 10, "-"};
-    menu_items.at(MIP_CYCLE_TIME) = {"Time for each cycle (ms)", 10, ""};
+    menu_items.at(MIP_CYCLE_TIME) = {"Time for each cycle, or for scan", 12, ""};
+    menu_items.at(MIP_HOLD_NOW)   = {"Hold time at present (ms)", 10, "-"};
     menu_items.at(MIP_VDIST)      = {"VDIST calculated from DACs (V)", 6, ""};
 
     menu_items.at(MIP_ROWCOL)     = {"Cursors : Change column & row", 3, ""};
     menu_items.at(MIP_INTENSITY)  = {"</m/>   : Intensity (MAIN DAC)", 3, ""};
-    menu_items.at(MIP_SCALE)      = {"s       : SCALE DAC (VREF)", 3, ""};
-    menu_items.at(MIP_TRIM)       = {"t       : TRIM DAC (VTRIM)", 3, ""};
+    menu_items.at(MIP_DACS)       = {"s, t    : SCALE and TRIM DACs", 9, ""};
     menu_items.at(MIP_CHARGE)     = {"c       : Time to charge pixel (us)", 10, ""};
-    menu_items.at(MIP_HOLD)       = {"h       : Time to hold before trigger (ms)", 10, ""};
+    menu_items.at(MIP_HOLD_MODE)  = {"g       : Hold time fixed, scan or interleaved scan", 11, ""};
+    menu_items.at(MIP_HOLD)       = {"h       : Hold time, or first and reference (ms)", 10, ""};
+    menu_items.at(MIP_LAST_HOLD)  = {"k       : Last hold time of scan (ms)", 10, ""};
+    menu_items.at(MIP_SCAN_STEPS) = {"n, r    : Number of times in scan, repeats of each", 10, ""};
     menu_items.at(MIP_LOGGER)     = {"l       : Data logger pulses (GPIO22) in hold (Hz)", 10, ""};
     menu_items.at(MIP_TRIGGER)    = {"x       : Duration of trigger (us)", 10, ""};
     menu_items.at(MIP_WAIT)       = {"o       : Time from trigger to next charge (ms)", 10, ""};
@@ -59,29 +64,57 @@ void ChargeTestMenu::set_progress_values(bool draw)
 {
     if(running_) {
         // Left on display once stopped
-        menu_items_[MIP_CYCLES].set_value(
-            std::to_string(EventDispatcher::instance().num_events()));
+        uint32_t num_done = EventDispatcher::instance().num_events();
+        uint32_t num_cycles = ChargeTestGenerator::num_cycles(settings_);
+        menu_items_[MIP_CYCLES].set_value(std::to_string(num_done));
+        if(num_cycles > 0) {
+            num_done = std::min(num_done, num_cycles - 1); // When finished show the last
+        }
+        menu_items_[MIP_HOLD_NOW].set_value(
+            format_value("%.3f", ChargeTestGenerator::hold_time_ms(settings_, num_done)));
     }
     menu_items_[MIP_RUN].set_onoff(running_);
     if(draw) {
         draw_item_value(MIP_CYCLES);
+        draw_item_value(MIP_HOLD_NOW);
         draw_item_value(MIP_RUN);
     }
 }
 
 void ChargeTestMenu::set_setting_values(bool draw)
 {
-    menu_items_[MIP_CYCLE_TIME].set_value(format_value("%.3f",
-        double(settings_.wait_time_ms) + settings_.hold_time_ms
-        + 0.001*(double(settings_.charge_time_us) + settings_.trigger_time_us)));
+    const bool scan = settings_.hold_mode != HoldMode::FIXED;
+    const double other_time_ms = settings_.wait_time_ms
+        + 0.001*(double(settings_.charge_time_us) + settings_.trigger_time_us);
+    if(scan) {
+        double total_ms = 0;
+        const int num_per_step = ChargeTestGenerator::num_cycles(settings_)/settings_.num_hold_times;
+        for(int i=0; i<settings_.num_hold_times; ++i) {
+            // The last cycles of each step are the reference, if used, and the step itself
+            const uint32_t end = (i+1)*num_per_step;
+            total_ms += num_per_step*(other_time_ms
+                + 0.5*ChargeTestGenerator::hold_time_ms(settings_, end-1)
+                + 0.5*ChargeTestGenerator::hold_time_ms(settings_,
+                    settings_.hold_mode == HoldMode::INTERLEAVED ? end-2 : end-1));
+        }
+        menu_items_[MIP_CYCLE_TIME].set_value(format_value("%.1f s", total_ms*0.001));
+    } else {
+        menu_items_[MIP_CYCLE_TIME].set_value(
+            format_value("%.3f ms", other_time_ms + settings_.hold_time_ms));
+    }
     menu_items_[MIP_VDIST].set_value(format_value("%.3f",
         board::calculate_vdist(settings_.intensity, scale_, trim_)));
     menu_items_[MIP_ROWCOL].set_value(pixel_name(settings_.row, settings_.col));
     menu_items_[MIP_INTENSITY].set_value(std::to_string(settings_.intensity));
-    menu_items_[MIP_SCALE].set_value(std::to_string(scale_));
-    menu_items_[MIP_TRIM].set_value(std::to_string(trim_));
+    menu_items_[MIP_DACS].set_value(std::to_string(scale_) + " / " + std::to_string(trim_));
     menu_items_[MIP_CHARGE].set_value(format_value("%.3f", settings_.charge_time_us));
+    menu_items_[MIP_HOLD_MODE].set_value(!scan ? "fixed" :
+        settings_.hold_mode == HoldMode::SCAN ? "scan" : "interleaved");
     menu_items_[MIP_HOLD].set_value(format_value("%.3f", settings_.hold_time_ms));
+    menu_items_[MIP_LAST_HOLD].set_value(
+        scan ? format_value("%.3f", settings_.last_hold_time_ms) : "--");
+    menu_items_[MIP_SCAN_STEPS].set_value(scan ? std::to_string(settings_.num_hold_times)
+        + " / " + std::to_string(settings_.num_repeats) : "--");
     menu_items_[MIP_LOGGER].set_value(settings_.logger_frequency > 0 ?
         format_value("%.1f", settings_.logger_frequency) : "off");
     menu_items_[MIP_TRIGGER].set_value(format_value("%.3f", settings_.trigger_time_us));
@@ -162,6 +195,16 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
         return true;
     }
 
+    // Refuse to change settings that are not used
+    static const std::string scan_keys = "kKnNrR";
+    if(settings_.hold_mode == HoldMode::FIXED and key > 0 and key < 128
+            and scan_keys.find(char(key)) != std::string::npos) {
+        if(key_count == 1) {
+            beep();
+        }
+        return true;
+    }
+
     const int max_main = board::max_main_dac(scale_, trim_);
     const int step = key_count >= 15 ? 5 : 1;
     auto input = [this](float& value, float min, float max, int iitem) {
@@ -180,11 +223,11 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
         break;
     case 's':
     case 'S':
-        InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, MIP_SCALE);
+        InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, MIP_DACS);
         break;
     case 't':
     case 'T':
-        InplaceInputMenu::input_value_in_range(trim_, 0, 255, this, MIP_TRIM);
+        InplaceInputMenu::input_value_in_range(trim_, 0, 255, this, MIP_DACS);
         break;
     case 'c':
     case 'C':
@@ -193,6 +236,28 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
     case 'h':
     case 'H':
         input(settings_.hold_time_ms, MIN_LONG_TIME, MAX_LONG_TIME, MIP_HOLD);
+        break;
+    case 'g':
+    case 'G':
+        switch(settings_.hold_mode) {
+        case HoldMode::FIXED: settings_.hold_mode = HoldMode::SCAN;        break;
+        case HoldMode::SCAN:  settings_.hold_mode = HoldMode::INTERLEAVED; break;
+        default:              settings_.hold_mode = HoldMode::FIXED;       break;
+        }
+        break;
+    case 'k':
+    case 'K':
+        input(settings_.last_hold_time_ms, MIN_LONG_TIME, MAX_LONG_TIME, MIP_LAST_HOLD);
+        break;
+    case 'n':
+    case 'N':
+        InplaceInputMenu::input_value_in_range(settings_.num_hold_times, 2, MAX_HOLD_TIMES,
+            this, MIP_SCAN_STEPS, 3);
+        break;
+    case 'r':
+    case 'R':
+        InplaceInputMenu::input_value_in_range(settings_.num_repeats, 1, MAX_REPEATS,
+            this, MIP_SCAN_STEPS, 4);
         break;
     case 'l':
     case 'L':
@@ -220,6 +285,14 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
 bool ChargeTestMenu::process_timer(bool controller_is_connected, int& return_code,
     absolute_time_t& next_timer)
 {
+    const uint32_t num_cycles = ChargeTestGenerator::num_cycles(settings_);
+    if(running_ and num_cycles > 0 and EventDispatcher::instance().num_events() >= num_cycles) {
+        stop(); // Scan is finished
+        if(controller_is_connected) {
+            set_progress_values();
+        }
+    }
+
     ++heartbeat_timer_count_;
     if(controller_is_connected) {
         if(running_ and heartbeat_timer_count_ % 50 == 0) {
@@ -241,12 +314,16 @@ std::vector<int32_t> ChargeTestMenu::get_saved_state()
     auto scaled = [](float value) { return int32_t(std::lround(value*1000.0)); };
     return { settings_.intensity, scale_, trim_, scaled(settings_.charge_time_us),
         scaled(settings_.hold_time_ms), scaled(settings_.trigger_time_us),
-        scaled(settings_.wait_time_ms), scaled(settings_.logger_frequency) };
+        scaled(settings_.wait_time_ms), scaled(settings_.logger_frequency),
+        int32_t(settings_.hold_mode), scaled(settings_.last_hold_time_ms),
+        settings_.num_hold_times, settings_.num_repeats };
 }
 
 bool ChargeTestMenu::set_saved_state(const std::vector<int32_t>& state)
 {
-    if(state.size() != 8) {
+    // At first there was no scan
+    const bool has_scan = state.size() == 12;
+    if(state.size() != 8 and not has_scan) {
         return false;
     }
     for(int i=0; i<3; ++i) {
@@ -269,6 +346,18 @@ bool ChargeTestMenu::set_saved_state(const std::vector<int32_t>& state)
             or not is_valid(settings.wait_time_ms, MIN_LONG_TIME, MAX_LONG_TIME)
             or not is_valid(settings.logger_frequency, 0, MAX_LOGGER_FREQUENCY)) {
         return false;
+    }
+    if(has_scan) {
+        settings.hold_mode = HoldMode(state[8]);
+        settings.last_hold_time_ms = state[9]*0.001f;
+        settings.num_hold_times = state[10];
+        settings.num_repeats = state[11];
+        if(state[8] < 0 or state[8] > int32_t(HoldMode::INTERLEAVED)
+                or not is_valid(settings.last_hold_time_ms, MIN_LONG_TIME, MAX_LONG_TIME)
+                or state[10] < 2 or state[10] > MAX_HOLD_TIMES
+                or state[11] < 1 or state[11] > MAX_REPEATS) {
+            return false;
+        }
     }
     settings_ = settings;
     scale_ = state[1];

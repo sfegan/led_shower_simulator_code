@@ -111,8 +111,70 @@ void test(const std::string& name, float charge_us, float hold_ms, float trigger
     check(pulses, name + ": logger pulses");
 }
 
+void test_scan(const std::string& name, HoldMode mode, float first_ms, float last_ms, int num,
+    int repeats)
+{
+    constexpr uint32_t CLOCK = 125000000;
+    ChargeTestSettings settings;
+    settings.hold_mode = mode;
+    settings.hold_time_ms = first_ms;
+    settings.last_hold_time_ms = last_ms;
+    settings.num_hold_times = num;
+    settings.num_repeats = repeats;
+    settings.wait_time_ms = 1;
+
+    // What is expected, written out
+    std::vector<double> expected;
+    for(int i=0; i<num; ++i) {
+        for(int j=0; j<repeats; ++j) {
+            if(mode == HoldMode::INTERLEAVED) {
+                expected.push_back(first_ms);
+            }
+            expected.push_back(first_ms*std::pow(double(last_ms)/first_ms, i/double(num-1)));
+        }
+    }
+
+    ChargeTestGenerator generator;
+    generator.configure(settings);
+    generator.start(CLOCK);
+    std::vector<uint32_t> buffer(1024);
+    std::vector<double> holds;
+    uint32_t num_triggers = 0;
+    uint64_t hold = 0;
+    int num_after = 0;
+    bool idle = true;
+    while(num_after < 10) {
+        uint32_t n = 0;
+        size_t num_words = generator.fill(buffer.data(), buffer.size(), CLOCK/20, n);
+        for(size_t i=0; i<num_words; i+=2) {
+            if((buffer[i] >> DAC_EN_PIN) & 1) {
+                hold = 0;
+                idle = idle and holds.size() < expected.size();
+            } else if((buffer[i] >> TRIG_PIN) & 1) {
+                holds.push_back(hold*1e3/CLOCK);
+            } else {
+                hold += uint64_t(buffer[i+1]) + STEP_OVERHEAD;
+            }
+        }
+        num_triggers += n;
+        num_after += num_triggers >= expected.size();
+    }
+    bool ok = holds.size() == expected.size() and num_triggers == expected.size()
+        and ChargeTestGenerator::num_cycles(settings) == expected.size();
+    for(size_t i=0; ok and i<holds.size(); ++i) {
+        ok = std::fabs(holds[i] - expected[i]) < 1e-5 + 1e-6*expected[i]
+            and std::fabs(ChargeTestGenerator::hold_time_ms(settings, i) - expected[i]) < 1e-6*expected[i];
+    }
+    check(ok, name + ": " + std::to_string(holds.size()) + " hold times as expected");
+    check(idle, name + ": nothing charged after the end");
+}
+
 int main()
 {
+    test_scan("scan", HoldMode::SCAN, 1, 1000, 10, 7);
+    test_scan("interleaved", HoldMode::INTERLEAVED, 1, 1000, 10, 7);
+    test_scan("two times", HoldMode::INTERLEAVED, 0.5, 50, 2, 1);
+    test_scan("decreasing", HoldMode::SCAN, 30, 0.01, 31, 3);
     test("defaults", 1, 10, 0.2, 100, 0, 1024, 5);
     test("short charge", 0.05, 0.001, 0.05, 0.001, 0, 1024, 500);
     test("long charge and trigger", 1000, 1, 1000, 1, 1000, 1024, 20);

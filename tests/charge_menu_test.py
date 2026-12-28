@@ -46,6 +46,27 @@ ck('five logger pulses in each, from the start', all(
 ck('periods', all(abs(b - a - 0.090004) < 2e-6 for a, b in zip(charged, charged[1:])))
 ck('stopped', '>ON<' not in text and 'off' in text)
 
+# Scan, which stops by itself
+ck('scan settings refused when fixed', '\a' in shown(t, 'k') and '\a' in shown(t, 'n'))
+ck('scan', ' scan ' in shown(t, 'g'))
+text = shown(t, 'g')
+ck('interleaved', 'interleaved' in text)
+t.typ('l0\rh5\rk45\rn3\rr6\r')
+t.typ('o10\r')
+# 6 x (3 x 5 + 5 + 15 + 45) + 36 x 10ms, and 36 x 4us
+ck('time for scan', re.findall(r'[\d.]+ s\b', t.out.decode(errors='replace'))[-1] == '0.8 s')
+n = len(log_lines())
+t.key('E', 2)
+lines = log_lines()[n:]
+charged = [x[0] for x in lines if x[1].startswith('A2 (cell 2) charged to')]
+fired = [x[0] for x in lines if x[1].startswith('FLASH A2')]
+holds = [round((b - a)*1000, 2) for a, b in zip(charged, fired)]
+ck('hold times: ' + str(holds[:4]) + '...', holds == [5.0, 5.0]*6 + [5.0, 15.0]*6 + [5.0, 45.0]*6)
+text = shown(t, 'n') # Would be refused if still running
+ck('stopped at end', '\a' not in text)
+t.key('\r')
+t.pump(0.8)
+
 # Pulsed events still work afterwards, without logger pulses
 t.key('q')
 t.key('q')

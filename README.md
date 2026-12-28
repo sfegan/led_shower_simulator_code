@@ -272,11 +272,20 @@ how much they leak.
 | Cursors | Select pixel |
 | `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
 | `c` | Time to charge, 0.05 to 1000 µs |
-| `h` | Time to hold, 0.001 ms to 100 s |
+| `g` | Hold mode: `fixed`, `scan` or `interleaved` |
+| `h` | Time to hold, 0.001 ms to 100 s. In a scan this is the first time |
+| `k` | Last hold time of the scan |
+| `n` `r` | Number of hold times in the scan, and how many times each is repeated |
 | `l` | Frequency of pulses to the data logger while holding, up to 100 kHz, or 0 for none. The first is at the start of the hold |
 | `x` | Duration of the trigger, 0.05 to 1000 µs. The DS1124 needs at least 0.04 µs |
 | `o` | Time from the end of the trigger to the next charge, 0.001 ms to 100 s |
 | `E` | Start or stop |
+
+A scan goes from the first to the last hold time in equal ratios, for example 1, 10,
+100 and 1000 ms, and then stops. If `interleaved` then before every flash there is
+another that is held for the first time, as a reference. The ratio of the two then does
+not depend on slow changes in the LED or detector. A camera can find the hold time from
+the time between flashes, since all else is constant.
 
 The times are independent of those in the settings menu, and are exact to one clock
 cycle (8 ns on RP2040). Pulses are on GPIO 22, and are high for half of their period or
@@ -285,7 +294,8 @@ cycle (8 ns on RP2040). Pulses are on GPIO 22, and are high for half of their pe
 * **Charging:** look at the capacitor of the pixel with a scope, triggered by GPIO 16
   (charge). Or reduce the charge time until the flash becomes weaker.
 * **Discharging:** look at the capacitor or LED, triggered by GPIO 17 (trigger).
-* **Leakage:** measure the brightness of the flash as the hold time is increased. **Do
+* **Leakage:** measure the brightness of the flash as a function of hold time, using a
+  scan, with a photodiode or camera. **Do
   not connect an ordinary probe or meter to the capacitor for this.** It is only
   150 pF, so with a 10 MΩ input it discharges in about 1.5 ms, much faster than the
   leakage. A buffer with an input of many GΩ and few pF is needed, and only this makes

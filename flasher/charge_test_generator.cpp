@@ -11,6 +11,44 @@ namespace {
     constexpr double MAX_LOGGER_WIDTH = 0.01; // Seconds
 }
 
+uint32_t ChargeTestGenerator::num_cycles(const ChargeTestSettings& settings)
+{
+    const uint32_t num_steps = settings.num_hold_times*settings.num_repeats;
+    switch(settings.hold_mode) {
+    case HoldMode::SCAN:        return num_steps;
+    case HoldMode::INTERLEAVED: return 2*num_steps;
+    default:                    return 0;
+    }
+}
+
+int ChargeTestGenerator::hold_index(const ChargeTestSettings& settings, uint32_t cycle)
+{
+    if(settings.hold_mode == HoldMode::FIXED) {
+        return 0;
+    }
+    if(settings.hold_mode == HoldMode::INTERLEAVED) {
+        if(cycle % 2 == 0) {
+            return 0; // Reference
+        }
+        cycle /= 2;
+    }
+    return std::min(int(cycle/settings.num_repeats), settings.num_hold_times - 1);
+}
+
+double ChargeTestGenerator::hold_time_ms_for_index(const ChargeTestSettings& settings, int index)
+{
+    if(index == 0) {
+        return settings.hold_time_ms;
+    }
+    double ratio = double(settings.last_hold_time_ms)/settings.hold_time_ms;
+    return settings.hold_time_ms*std::pow(ratio, double(index)/(settings.num_hold_times - 1));
+}
+
+double ChargeTestGenerator::hold_time_ms(const ChargeTestSettings& settings, uint32_t cycle)
+{
+    return hold_time_ms_for_index(settings, hold_index(settings, cycle));
+}
+
 uint32_t ChargeTestGenerator::extra_pins() const
 {
     return settings_.logger_frequency > 0 ? (1U << SPARE_PIN) : 0;
@@ -22,7 +60,13 @@ void ChargeTestGenerator::start(uint32_t clock_hz)
         return std::max(uint64_t(std::llround(seconds*clock_hz)), uint64_t(STEP_OVERHEAD)); };
     durations_[PHASE_WAIT] = cycles(settings_.wait_time_ms*1e-3);
     durations_[PHASE_CHARGE] = cycles(settings_.charge_time_us*1e-6);
-    durations_[PHASE_HOLD] = cycles(settings_.hold_time_ms*1e-3);
+    // Calculate all of the hold times now, as this is slow
+    hold_durations_.clear();
+    const int num_hold_times = settings_.hold_mode == HoldMode::FIXED ? 1 : settings_.num_hold_times;
+    for(int i=0; i<num_hold_times; ++i) {
+        hold_durations_.push_back(cycles(hold_time_ms_for_index(settings_, i)*1e-3));
+    }
+    durations_[PHASE_HOLD] = hold_durations_.front();
     durations_[PHASE_TRIGGER] = cycles(settings_.trigger_time_us*1e-6);
 
     const uint32_t address = (uint32_t(settings_.row) << ROW_A_BASE_PIN)
@@ -38,6 +82,8 @@ void ChargeTestGenerator::start(uint32_t clock_hz)
         logger_width_ = std::min(logger_period_/2, cycles(MAX_LOGGER_WIDTH));
     }
 
+    num_cycles_ = num_cycles(settings_);
+    cycle_ = 0;
     phase_ = PHASE_WAIT;
     elapsed_ = logger_elapsed_ = 0;
 }
@@ -57,6 +103,10 @@ size_t ChargeTestGenerator::fill(uint32_t* buffer, size_t max_words, uint64_t ma
         or (next_word + RESERVED_WORDS <= buffer + max_words and duration < max_duration))
     {
         uint32_t pins = pins_[phase_];
+        if(num_cycles_ > 0 and cycle_ >= num_cycles_) {
+            // Finished, so wait until stopped
+            return write_step(next_word, pins_[PHASE_WAIT], max_duration) - buffer;
+        }
         uint64_t remaining = durations_[phase_] - elapsed_;
         uint64_t cycles = remaining;
         can_finish = phase_ == PHASE_WAIT or phase_ == PHASE_HOLD;
@@ -86,6 +136,8 @@ size_t ChargeTestGenerator::fill(uint32_t* buffer, size_t max_words, uint64_t ma
         if(elapsed_ >= durations_[phase_]) {
             if(phase_ == PHASE_TRIGGER) {
                 ++num_triggers;
+                ++cycle_;
+                durations_[PHASE_HOLD] = hold_durations_[hold_index(settings_, cycle_)];
             }
             phase_ = (phase_ + 1) % NUM_PHASES;
             elapsed_ = logger_elapsed_ = 0;
