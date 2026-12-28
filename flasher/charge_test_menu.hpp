@@ -52,6 +52,8 @@ private:
 
     void set_progress_values(bool draw = true);
     void set_setting_values(bool draw = true);
+    double other_time_ms() const;  // For each cycle, in addition to hold
+    double scan_time() const;      // Seconds
     void start();
     void stop();
 
@@ -61,5 +63,6 @@ private:
 
     ChargeTestGenerator generator_;
     bool running_ = false;
+    absolute_time_t start_time_ = {};
     unsigned heartbeat_timer_count_ = 0;
 };

@@ -39,9 +39,9 @@ ChargeTestMenu::ChargeTestMenu():
 std::vector<SimpleItemValueMenu::MenuItem> ChargeTestMenu::make_menu_items()
 {
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
-    menu_items.at(MIP_CYCLES)     = {"Number of cycles", 10, "-"};
-    menu_items.at(MIP_CYCLE_TIME) = {"Time for each cycle, or for scan", 12, ""};
-    menu_items.at(MIP_HOLD_NOW)   = {"Hold time at present (ms)", 10, "-"};
+    menu_items.at(MIP_CYCLES)     = {"Number of cycles", 17, "-"};
+    menu_items.at(MIP_CYCLE_TIME) = {"Time for each cycle, or left in scan", 14, ""};
+    menu_items.at(MIP_HOLD_NOW)   = {"Hold time at present, and reference if used (ms)", 17, "-"};
     menu_items.at(MIP_VDIST)      = {"VDIST calculated from DACs (V)", 6, ""};
 
     menu_items.at(MIP_ROWCOL)     = {"Cursors : Change column & row", 3, ""};
@@ -66,16 +66,31 @@ void ChargeTestMenu::set_progress_values(bool draw)
         // Left on display once stopped
         uint32_t num_done = EventDispatcher::instance().num_events();
         uint32_t num_cycles = ChargeTestGenerator::num_cycles(settings_);
-        menu_items_[MIP_CYCLES].set_value(std::to_string(num_done));
+        std::string cycles = std::to_string(num_done);
         if(num_cycles > 0) {
+            cycles += " / " + std::to_string(num_cycles);
             num_done = std::min(num_done, num_cycles - 1); // When finished show the last
+            const double elapsed = absolute_time_diff_us(start_time_, get_absolute_time())*1e-6;
+            menu_items_[MIP_CYCLE_TIME].set_value(
+                format_value("%.1f s", std::max(scan_time() - elapsed, 0.0)));
         }
-        menu_items_[MIP_HOLD_NOW].set_value(
-            format_value("%.3f", ChargeTestGenerator::hold_time_ms(settings_, num_done)));
+        menu_items_[MIP_CYCLES].set_value(cycles);
+
+        auto format_ms = [](double ms) { return format_value(ms < 1000 ? "%.3f" : "%.1f", ms); };
+        if(settings_.hold_mode == HoldMode::INTERLEAVED) {
+            // Do not alternate between the two. The reference is the first of each pair.
+            menu_items_[MIP_HOLD_NOW].set_value(
+                format_ms(ChargeTestGenerator::hold_time_ms(settings_, num_done | 1))
+                + " / " + format_ms(settings_.hold_time_ms));
+        } else {
+            menu_items_[MIP_HOLD_NOW].set_value(
+                format_ms(ChargeTestGenerator::hold_time_ms(settings_, num_done)));
+        }
     }
     menu_items_[MIP_RUN].set_onoff(running_);
     if(draw) {
         draw_item_value(MIP_CYCLES);
+        draw_item_value(MIP_CYCLE_TIME);
         draw_item_value(MIP_HOLD_NOW);
         draw_item_value(MIP_RUN);
     }
@@ -84,24 +99,8 @@ void ChargeTestMenu::set_progress_values(bool draw)
 void ChargeTestMenu::set_setting_values(bool draw)
 {
     const bool scan = settings_.hold_mode != HoldMode::FIXED;
-    const double other_time_ms = settings_.wait_time_ms
-        + 0.001*(double(settings_.charge_time_us) + settings_.trigger_time_us);
-    if(scan) {
-        double total_ms = 0;
-        const int num_per_step = ChargeTestGenerator::num_cycles(settings_)/settings_.num_hold_times;
-        for(int i=0; i<settings_.num_hold_times; ++i) {
-            // The last cycles of each step are the reference, if used, and the step itself
-            const uint32_t end = (i+1)*num_per_step;
-            total_ms += num_per_step*(other_time_ms
-                + 0.5*ChargeTestGenerator::hold_time_ms(settings_, end-1)
-                + 0.5*ChargeTestGenerator::hold_time_ms(settings_,
-                    settings_.hold_mode == HoldMode::INTERLEAVED ? end-2 : end-1));
-        }
-        menu_items_[MIP_CYCLE_TIME].set_value(format_value("%.1f s", total_ms*0.001));
-    } else {
-        menu_items_[MIP_CYCLE_TIME].set_value(
-            format_value("%.3f ms", other_time_ms + settings_.hold_time_ms));
-    }
+    menu_items_[MIP_CYCLE_TIME].set_value(scan ? format_value("%.1f s", scan_time()) :
+        format_value("%.3f ms", other_time_ms() + settings_.hold_time_ms));
     menu_items_[MIP_VDIST].set_value(format_value("%.3f",
         board::calculate_vdist(settings_.intensity, scale_, trim_)));
     menu_items_[MIP_ROWCOL].set_value(pixel_name(settings_.row, settings_.col));
@@ -128,10 +127,32 @@ void ChargeTestMenu::set_setting_values(bool draw)
     }
 }
 
+double ChargeTestMenu::other_time_ms() const
+{
+    return settings_.wait_time_ms
+        + 0.001*(double(settings_.charge_time_us) + settings_.trigger_time_us);
+}
+
+double ChargeTestMenu::scan_time() const
+{
+    // The last two cycles of each step are the reference, if used, and the step itself
+    const bool interleaved = settings_.hold_mode == HoldMode::INTERLEAVED;
+    const int num_per_step = ChargeTestGenerator::num_cycles(settings_)/settings_.num_hold_times;
+    double total_ms = 0;
+    for(int i=0; i<settings_.num_hold_times; ++i) {
+        const uint32_t last = (i+1)*num_per_step - 1;
+        const double hold = ChargeTestGenerator::hold_time_ms(settings_, last);
+        const double other_hold = interleaved ? double(settings_.hold_time_ms) : hold;
+        total_ms += num_per_step*(other_time_ms() + 0.5*(hold + other_hold));
+    }
+    return total_ms*0.001;
+}
+
 void ChargeTestMenu::start()
 {
     generator_.configure(settings_);
     EventDispatcher::instance().start(&generator_, scale_, trim_);
+    start_time_ = get_absolute_time();
     running_ = true;
 }
 
@@ -141,6 +162,7 @@ void ChargeTestMenu::stop()
         EventDispatcher::instance().stop();
         set_progress_values(false);
         running_ = false;
+        set_setting_values(false); // Show time for whole scan again
         board::select_pixel(settings_.row, settings_.col);
     }
 }

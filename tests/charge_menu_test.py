@@ -31,6 +31,7 @@ t.pump(0.8)
 n = len(log_lines())
 t.key('E', 1.5)
 ck('settings locked', '\a' in shown(t, 'm'))
+ck('fixed: no total', ' / ' not in shown(t, 'm').replace('255 / 0', ''))
 text = shown(t, 'E', 0.4)
 lines = log_lines()[n:]
 charged = [x[0] for x in lines if x[1].startswith('A2 (cell 2) charged to 7.782')]
@@ -56,12 +57,21 @@ t.typ('o10\r')
 # 6 x (3 x 5 + 5 + 15 + 45) + 36 x 10ms, and 36 x 4us
 ck('time for scan', re.findall(r'[\d.]+ s\b', t.out.decode(errors='replace'))[-1] == '0.8 s')
 n = len(log_lines())
-t.key('E', 2)
+text = shown(t, 'E', 2)
+ck('cycles out of total', '36 / 36' in text and '0 / 36' in text)
+ck('hold time and reference shown together', all('%s / 5.000' % x in text for x in ('5.000', '45.000'))
+   and set(re.findall(r'[\d.]+ / 5\.000', text)) <= {x + ' / 5.000' for x in ('5.000', '15.000', '45.000')})
+left = [float(x) for x in re.findall(r'([\d.]+) s\b', text)]
+ck('time left counts down: ' + str(left), left[0] > 0.7 and min(left) <= 0.5 and left[-1] == 0.8)
 lines = log_lines()[n:]
 charged = [x[0] for x in lines if x[1].startswith('A2 (cell 2) charged to')]
 fired = [x[0] for x in lines if x[1].startswith('FLASH A2')]
 holds = [round((b - a)*1000, 2) for a, b in zip(charged, fired)]
 ck('hold times: ' + str(holds[:4]) + '...', holds == [5.0, 5.0]*6 + [5.0, 15.0]*6 + [5.0, 45.0]*6)
+n = len(log_lines())
+text = shown(t, 'E', 2)
+ck('same scan again', '0 / 36' in text and '36 / 36' in text
+   and sum(x[1].startswith('FLASH A2') for x in log_lines()[n:]) == 36)
 text = shown(t, 'n') # Would be refused if still running
 ck('stopped at end', '\a' not in text)
 t.key('\r')

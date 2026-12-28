@@ -22,8 +22,9 @@ public:
     bool is_running() const { return state_ != STATE_IDLE; }
     bool is_core1_running() const { return core1_launched_; }
 
-    uint32_t num_events() const { return player_.num_events(); }
-    uint32_t num_gaps() const { return player_.num_gaps(); }
+    // Until core 1 has started the player still has the numbers from the previous time
+    uint32_t num_events() const { return is_starting() ? 0 : player_.num_events(); }
+    uint32_t num_gaps() const { return is_starting() ? 0 : player_.num_gaps(); }
 
 private:
     EventDispatcher() { }
@@ -32,6 +33,7 @@ private:
 
     enum State { STATE_IDLE, STATE_START, STATE_RUNNING, STATE_STOP };
 
+    bool is_starting() const { return state_ == STATE_START; }
     static void core1_main();
     void run();
 
