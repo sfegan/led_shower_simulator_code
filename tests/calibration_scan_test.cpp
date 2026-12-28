@@ -19,10 +19,16 @@ bool timing(double on,double off){bool ok=true;for(size_t i=0;i<S.size();i++){ok
 bool idle(){return (gpio>>16&3)==0&&!(gpio>>22&1)&&!(dirs>>22&1)&&dac[0]==0;}
 int main(){
  {MainMenu m; go(m,"CDE",500000000); bool seq=S.size()==256; for(size_t i=0;i<S.size();i++)seq&=S[i].main==(int)i&&S[i].flash==0&&S[i].log.empty()&&std::fabs(S[i].v-(i*128/6553.6+5.46875))<1e-6; CHECK(seq); CHECK(timing(1,0.5)); CHECK(idle());}
- {MainMenu m; go(m,"\x1b[B"); go(m,"CDs64\rt150\rn5\rh.4\ro.2\rw.1\rlfE",60000000); bool seq=S.size()==52,fl=true,lg=true; for(size_t i=0;i<S.size();i++){seq&=S[i].main==(int)i*5&&dac[1]>=0;fl&=std::fabs(S[i].flash-8.015)<0.01&&S[i].on-S[i].flash_t<100;lg&=S[i].log.size()==1&&near(S[i].log[0].first-S[i].on,0.1)&&near(S[i].log[0].second-S[i].log[0].first,0.01);} CHECK(seq);CHECK(fl);CHECK(lg);CHECK(undriven==0);CHECK(timing(0.4,0.2));CHECK(idle()); if(S.size())printf("     DC on %d us after flash; last step %.3f V\n",(int)(S[0].on-S[0].flash_t),S.back().v);}
+ {MainMenu m; go(m,"\x1b[B"); go(m,"CDs64\rt150\rn5\rh.4\ro.2\rl3\rfE",60000000); bool seq=S.size()==52,fl=true,lg=true; for(size_t i=0;i<S.size();i++){seq&=S[i].main==(int)i*5&&dac[1]>=0;fl&=std::fabs(S[i].flash-8.015)<0.01&&S[i].on-S[i].flash_t<100;lg&=S[i].log.size()==3;for(size_t k=0;k<S[i].log.size();k++)lg&=near(S[i].log[k].first-S[i].on,0.4*(0.125+0.25*(k+0.5)))&&near(S[i].log[k].second-S[i].log[k].first,0.01);} CHECK(seq);CHECK(fl);CHECK(lg);CHECK(undriven==0);CHECK(timing(0.4,0.2));CHECK(idle()); if(S.size())printf("     DC on %d us after flash; last step %.3f V\n",(int)(S[0].on-S[0].flash_t),S.back().v);}
  {MainMenu m; go(m,"CDs255\rt100\rh.1\ro.1\rE",90000000); CHECK(!S.empty()&&S.back().v<=11.5&&S.back().v>11.46); CHECK(idle()); printf("     stopped at MAIN=%d, %.3f V\n",S.back().main,S.back().v);}
- {MainMenu m; go(m,"CDlE",0,""); go(m,"CDE",1200000,"sE"); CHECK(S.size()>=1&&idle());}
- {MainMenu m; go(m,"CDlE",1050000,"q"); CHECK(S.size()==1&&idle());}
- {MainMenu m; go(m,"CDh.3\rlE",3000000); CHECK(S.empty()); CHECK(screen.find("Logger delay must be")!=std::string::npos);}
- {MainMenu m; go(m,"CDs70\rn9\rh2.5\rlfq",0,"q\x17  "); MainMenu n; screen.clear(); go(n,"CDE",12000000); CHECK(S.size()>=4&&S[1].main==9&&S[1].flash>8&&S[1].log.size()==1&&near(S[1].off-S[1].on,2.5));}
+ {MainMenu m; go(m,"CDl1\rE",0,""); go(m,"CDE",1200000,"sE"); CHECK(S.size()>=1&&idle());}
+ {MainMenu m; go(m,"CDl1\rE",1050000,"q"); CHECK(S.size()==1&&idle());}
+ // The most pulses allowed: all sent, separate, and in the middle three quarters
+ {MainMenu m; go(m,"CDn51\rl25\rE",12000000); bool ok=S.size()==6; for(auto&x:S){ok&=x.log.size()==25;for(size_t k=0;k<x.log.size();k++){ok&=x.log[k].first>=x.on+125000&&x.log[k].second<=x.on+875000+25000;if(k)ok&=x.log[k].first>x.log[k-1].second&&near(x.log[k].first-x.on,0.125+0.03*(k+0.5));}} CHECK(ok);CHECK(timing(1,0.5));}
+ {MainMenu m; go(m,"CDl1\rn85\rE",8000000); bool ok=S.size()==4; for(auto&x:S)ok&=x.log.size()==1&&near(x.log[0].first-x.on,0.5); CHECK(ok);}
+ {MainMenu m; go(m,"CDl26\rn85\rE",8000000); bool ok=S.size()==4; for(auto&x:S)ok&=x.log.empty(); CHECK(ok);} // too many, so refused
+ {MainMenu m; go(m,"CDl25\rh.4\rn85\rE",4000000); bool ok=S.size()==4; for(auto&x:S)ok&=x.log.size()==10; CHECK(ok);} // reduced to fit
+ {MainMenu m; go(m,"CDl3\rl0\rn85\rE",8000000); bool ok=S.size()==4; for(auto&x:S)ok&=x.log.empty(); CHECK(ok);}
+ {DCCalibrationMenu m; CHECK(m.set_saved_state({70,140,9,2500,500,1,500,1})); CHECK((m.get_saved_state()==std::vector<int32_t>{70,140,9,2500,500,1,1})); CHECK(!m.set_saved_state({70,140,9,2500,500,1}));}
+ {MainMenu m; go(m,"CDs70\rn9\rh2.5\rl4\rfq",0,"q\x17  "); MainMenu n; screen.clear(); go(n,"CDE",12000000); CHECK(S.size()>=4&&S[1].main==9&&S[1].flash>8&&S[1].log.size()==4&&near(S[1].off-S[1].on,2.5));}
  printf("%d failures\n",bad); return bad;}

@@ -270,8 +270,9 @@ For each step:
    time. It then **flashes** about 10 µs before the light comes on. A camera can
    use the flash to identify the start of the step.
 3. The light is on, at the level for this step, for a time (`h`).
-4. Optionally (`l`), while the light is on, a **pulse is sent to a data logger**
-   after a delay (`w`), which allows the light to stabilise first.
+4. Optionally (`l`), while the light is on, a number of **pulses are sent to a data
+   logger**. They are spread evenly over the middle three quarters of this time, which
+   allows the light to stabilise first. A single pulse is in the middle.
 
 | Key | Action |
 |---|---|
@@ -279,7 +280,7 @@ For each step:
 | `s` `t` | Set the SCALE and TRIM DACs |
 | `n` | Increment of MAIN at each step |
 | `h` `o` | Times with the light on and off at each step, in seconds |
-| `l` `w` | Logger pulse on or off, and its delay after the light comes on |
+| `l` | Number of logger pulses at each step, or 0 for none. The maximum is 25 for each second that the light is on |
 | `f` | Flash on or off |
 | `E` | Start or stop |
 
@@ -289,9 +290,9 @@ Vmax) and the step between them (Vstep), calculated from the settings. To hold o
 indefinitely use the single channel fixed level menu, under DC star mode. Settings cannot be
 changed during a scan. If the terminal is disconnected the scan continues.
 
-The logger pulse is 3.3 V, active high and 10 ms long, on GPIO 22 (pin 4 of
+The logger pulses are 3.3 V, active high and 10 ms long, on GPIO 22 (pin 4 of
 connector J3, with ground on pin 1). The pin is an input except during a scan
-with the pulse turned on, or when turned on in the engineering menu.
+with the pulses turned on, or when turned on in the engineering menu.
 
 ### Single channel fixed level
 
@@ -461,7 +462,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
       USB stays connected
 - [ ] Pico temperature is reasonable (`m` in the engineering menu)
 - [ ] Logger output: `G` in the engineering menu, then a calibration scan with the
-      logger on. 3.3 V pulse of 10 ms on GPIO 22 at each step
+      logger set to 3. 3.3 V pulses of 10 ms on GPIO 22, evenly spaced in each step
 - [ ] Event timing on a scope, with single LED events at 1 kHz. GPIO 16 (charge) is
       high for 1 µs, ending 0.6 µs before GPIO 17 (trigger), which is high for 0.2 µs
 - [ ] Maximum event rate before the number of gaps increases, for fixed and random

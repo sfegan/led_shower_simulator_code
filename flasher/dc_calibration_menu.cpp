@@ -7,7 +7,6 @@
 #include "menu.hpp"
 #include "pixel_keys.hpp"
 #include "input_menu.hpp"
-#include "popup_menu.hpp"
 #include "dc_calibration_menu.hpp"
 
 namespace {
@@ -21,7 +20,12 @@ namespace {
     constexpr float MIN_TIME = 0.05f; // Seconds
     constexpr float MAX_TIME = 1000.0f;
 
-    constexpr float LOGGER_PULSE_TIME = 0.01f;
+    // Pulses to the data logger are spread evenly over the middle part of the time that
+    // the light is on. The spacing must allow for them being sent from a 100Hz timer.
+    constexpr float LOGGER_PULSE_TIME  = 0.01f;
+    constexpr float LOGGER_MIN_SPACING = 0.03f;
+    constexpr float LOGGER_FRACTION    = 0.75f;  // Of time that light is on
+    constexpr int MAX_LOGGER_PULSES    = 999;
 
     std::string format_value(const char* format, double value)
     {
@@ -64,12 +68,23 @@ std::vector<SimpleItemValueMenu::MenuItem> DCCalibrationMenu::make_menu_items()
     menu_items.at(MIP_INCREMENT) = {"n       : Increment of MAIN DAC at each step", 3, ""};
     menu_items.at(MIP_ON_TIME)   = {"h       : Time with light on at each step (s)", 6, ""};
     menu_items.at(MIP_OFF_TIME)  = {"o       : Time with light off before each step (s)", 6, ""};
-    menu_items.at(MIP_LOGGER)    = {"l       : Pulse data logger (GPIO22) at each step", 4, ""};
-    menu_items.at(MIP_LOGGER_DELAY) = {"w       : Delay from light on to logger pulse (s)", 6, ""};
+    menu_items.at(MIP_LOGGER)    = {"l       : Data logger pulses (GPIO22) in each step", 3, ""};
     menu_items.at(MIP_FLASH)     = {"f       : Flash LED at start of each step", 4, ""};
     menu_items.at(MIP_SCAN)      = {"E       : Start / stop scan", 4, ""};
     menu_items.at(MIP_EXIT)      = {"q       : Stop scan and exit menu", 0, ""};
     return menu_items;
+}
+
+int DCCalibrationMenu::max_logger_pulses() const
+{
+    return std::min(int(LOGGER_FRACTION*on_time_/LOGGER_MIN_SPACING), MAX_LOGGER_PULSES);
+}
+
+float DCCalibrationMenu::next_logger_time() const
+{
+    // Divide the middle part into equal intervals, with a pulse in the center of each
+    return on_time_*(0.5f*(1 - LOGGER_FRACTION)
+        + LOGGER_FRACTION*(logger_pulses_sent_ + 0.5f)/num_logger_pulses_);
 }
 
 int DCCalibrationMenu::last_main() const
@@ -114,12 +129,12 @@ void DCCalibrationMenu::set_setting_values(bool draw)
     menu_items_[MIP_INCREMENT].set_value(std::to_string(increment_));
     menu_items_[MIP_ON_TIME].set_value(format_value("%.2f", on_time_));
     menu_items_[MIP_OFF_TIME].set_value(format_value("%.2f", off_time_));
-    menu_items_[MIP_LOGGER].set_onoff(logger_);
-    menu_items_[MIP_LOGGER_DELAY].set_value(format_value("%.2f", logger_delay_));
+    menu_items_[MIP_LOGGER].set_value(
+        num_logger_pulses_ > 0 ? std::to_string(num_logger_pulses_) : "off");
     menu_items_[MIP_FLASH].set_onoff(flash_);
     if(draw) {
         for(auto item : { MIP_VRANGE, MIP_VSTEP, MIP_ROWCOL, MIP_SCALE, MIP_TRIM, MIP_INCREMENT, MIP_ON_TIME,
-                MIP_OFF_TIME, MIP_LOGGER, MIP_LOGGER_DELAY, MIP_FLASH }) {
+                MIP_OFF_TIME, MIP_LOGGER, MIP_FLASH }) {
             draw_item_value(item);
         }
     }
@@ -129,7 +144,7 @@ void DCCalibrationMenu::start_scan()
 {
     board::outputs_off();
     board::select_pixel(row_, col_);
-    if(logger_) {
+    if(num_logger_pulses_ > 0) {
         board::enable_logger_output(true);
     }
     main_ = 0;
@@ -157,7 +172,7 @@ void DCCalibrationMenu::start_step()
     }
     board::write_all_dacs(main_, scale_, trim_);
     board::start_dc();
-    logger_sent_ = false;
+    logger_pulses_sent_ = 0;
     phase_ = PHASE_ON;
     phase_start_ = get_absolute_time();
 }
@@ -185,11 +200,12 @@ void DCCalibrationMenu::update_scan()
             board::set_logger_output(false);
             logger_high_ = false;
         }
-        if(logger_ and not logger_sent_ and seconds_since(phase_start_) >= logger_delay_) {
+        if(not logger_high_ and logger_pulses_sent_ < num_logger_pulses_
+                and seconds_since(phase_start_) >= next_logger_time()) {
             board::set_logger_output(true);
             logger_start_ = get_absolute_time();
             logger_high_ = true;
-            logger_sent_ = true;
+            ++logger_pulses_sent_;
         }
         if(seconds_since(phase_start_) >= on_time_ and not logger_high_) {
             finish_step();
@@ -260,6 +276,10 @@ bool DCCalibrationMenu::process_key_press(int key, int key_count, int& return_co
     case 'h':
     case 'H':
         change_float_setting(on_time_, MIN_TIME, MAX_TIME, MIP_ON_TIME);
+        if(num_logger_pulses_ > max_logger_pulses()) {
+            beep(); // There is no longer time for them all
+            num_logger_pulses_ = max_logger_pulses();
+        }
         break;
     case 'o':
     case 'O':
@@ -267,25 +287,15 @@ bool DCCalibrationMenu::process_key_press(int key, int key_count, int& return_co
         break;
     case 'l':
     case 'L':
-        logger_ = !logger_;
-        break;
-    case 'w':
-    case 'W':
-        change_float_setting(logger_delay_, 0, MAX_TIME, MIP_LOGGER_DELAY);
+        InplaceInputMenu::input_value_in_range(num_logger_pulses_, 0, max_logger_pulses(),
+            this, MIP_LOGGER, 3);
         break;
     case 'f':
     case 'F':
         flash_ = !flash_;
         break;
     case 'E':
-        if(logger_ and logger_delay_ + LOGGER_PULSE_TIME > on_time_) {
-            PopupMenu popup("Logger delay must be less than the time with light on", 0,
-                true, this, "Cannot start scan");
-            popup.event_loop();
-            this->redraw();
-        } else {
-            start_scan();
-        }
+        start_scan();
         break;
     default:
         if(key_count == 1) {
@@ -323,19 +333,22 @@ bool DCCalibrationMenu::process_timer(bool controller_is_connected, int& return_
 std::vector<int32_t> DCCalibrationMenu::get_saved_state()
 {
     // Times are stored in milliseconds
-    return { scale_, trim_, increment_, to_ms(on_time_), to_ms(off_time_), logger_,
-        to_ms(logger_delay_), flash_ };
+    return { scale_, trim_, increment_, to_ms(on_time_), to_ms(off_time_),
+        num_logger_pulses_, flash_ };
 }
 
 bool DCCalibrationMenu::set_saved_state(const std::vector<int32_t>& state)
 {
-    if(state.size() != 8
+    // Before there could be several pulses there were 8 values: whether to send one,
+    // and its delay, in place of the number of pulses
+    const bool old_format = state.size() == 8;
+    if((state.size() != 7 and not old_format)
         or state[0] < 0 or state[0] > 255
         or state[1] < 0 or state[1] > 255
         or state[2] < 1 or state[2] > 255
         or state[3] < to_ms(MIN_TIME) or state[3] > to_ms(MAX_TIME)
         or state[4] < to_ms(MIN_TIME) or state[4] > to_ms(MAX_TIME)
-        or state[6] < 0 or state[6] > to_ms(MAX_TIME))
+        or state[5] < 0)
     {
         return false;
     }
@@ -344,9 +357,8 @@ bool DCCalibrationMenu::set_saved_state(const std::vector<int32_t>& state)
     increment_ = state[2];
     on_time_ = state[3]*0.001f;
     off_time_ = state[4]*0.001f;
-    logger_ = state[5] != 0;
-    logger_delay_ = state[6]*0.001f;
-    flash_ = state[7] != 0;
+    num_logger_pulses_ = std::min(int(state[5]), max_logger_pulses());
+    flash_ = state[old_format ? 7 : 6] != 0;
     set_setting_values(false);
     set_progress_values(false);
     return true;

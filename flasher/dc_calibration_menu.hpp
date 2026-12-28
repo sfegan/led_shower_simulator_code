@@ -10,7 +10,7 @@
 // Scan the MAIN DAC with one pixel in DC mode, turning the light off between
 // steps, so that the LED current or brightness can be measured at each step.
 //
-// Optionally, for each step, a pulse is sent to an external data logger while
+// Optionally, for each step, a number of pulses are sent to an external data logger while
 // the light is on, and a bright flash is made just before the light comes on,
 // so that the steps can be identified in the data of a camera.
 class DCCalibrationMenu: public SimpleItemValueMenu, public SavedStateSupplierConsumer {
@@ -44,7 +44,6 @@ private:
         MIP_ON_TIME,
         MIP_OFF_TIME,
         MIP_LOGGER,
-        MIP_LOGGER_DELAY,
         MIP_FLASH,
         MIP_SCAN,
         MIP_EXIT,
@@ -58,6 +57,8 @@ private:
     void set_progress_values(bool draw = true);
     void set_setting_values(bool draw = true);
 
+    int max_logger_pulses() const;
+    float next_logger_time() const; // Seconds after light on
     int last_main() const; // Last step of scan, limited by maximum voltage
     void start_scan();
     void stop_scan();
@@ -74,8 +75,7 @@ private:
     int increment_ = 1;
     float on_time_ = 1.0;       // Seconds
     float off_time_ = 0.5;
-    bool logger_ = false;
-    float logger_delay_ = 0.5;  // From light on to logger pulse
+    int num_logger_pulses_ = 0; // At each step, zero for none
     bool flash_ = false;
 
     // Progress of scan
@@ -83,7 +83,7 @@ private:
     int main_ = 0;
     absolute_time_t phase_start_ = {};
     absolute_time_t logger_start_ = {};
-    bool logger_sent_ = false;
+    int logger_pulses_sent_ = 0;
     bool logger_high_ = false;
     unsigned heartbeat_timer_count_ = 0;
 };
