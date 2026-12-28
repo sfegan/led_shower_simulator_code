@@ -3,6 +3,8 @@
 
 #include "board.hpp"
 #include "build_date.hpp"
+#include "event_dispatcher.hpp"
+#include "event_sequence.hpp"
 #include "input_menu.hpp"
 #include "pixel_keys.hpp"
 #include "two_led_menu.hpp"
@@ -164,9 +166,9 @@ void TwoLEDMenu::limit_settings()
     }
 }
 
-EventCost TwoLEDMenu::event_cost() const
+uint64_t TwoLEDMenu::min_interval(uint32_t clock_hz) const
 {
-    return TwoLEDGenerator::event_cost(settings_);
+    return EventSequenceBuilder(clock_hz).min_interval(TwoLEDGenerator::event_cost(settings_));
 }
 
 const char* TwoLEDMenu::reason_not_to_start() const
@@ -179,12 +181,11 @@ const char* TwoLEDMenu::reason_not_to_start() const
     return nullptr;
 }
 
-EventGenerator& TwoLEDMenu::configure_generator(uint32_t clock_hz, uint64_t min_interval,
-    uint32_t seed)
+void TwoLEDMenu::start_dispatcher(uint32_t clock_hz, uint64_t min_interval, uint32_t seed)
 {
     generator_.configure(settings_, seed);
     generator_.intervals().configure(poisson_, frequency_, clock_hz, min_interval);
-    return generator_;
+    EventDispatcher::instance().start(&generator_, scale_, trim_);
 }
 
 bool TwoLEDMenu::process_cursor_keys(int key, int key_count)

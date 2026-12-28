@@ -25,6 +25,7 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | Scan of DAC values for calibration of DC mode | Working, but results are not used yet |
 | Calibration of pulsed mode | Not written yet |
 | Two LED events: as above, with fixed or random delay between them | Working in the emulator, as above |
+| Bursts of rapid pulses from one pixel | Working in the emulator, as above |
 | Events with many pixels, images | Not written yet |
 
 "Working" means that it builds and passes tests on a simulated Pico. The
@@ -144,9 +145,10 @@ The menus are arranged as follows:
 * Pulsed mode (`p`)
   * Single LED events (`1`)
   * Two LED events (`2`)
+  * Burst pulse mode (`B`)
 
-The settings, calibration and test menus open only with **capital letters**, to
-avoid opening them by accident.
+The settings, calibration and test menus, and burst pulse mode, open only with
+**capital letters**, to avoid opening them by accident.
 
 Pixels are shown as a row letter `A`–`P` and a column number `1`–`16`. The cell
 number printed on the board increases along each row, so `A1` is cell 1, `A16`
@@ -251,6 +253,33 @@ for both. Most keys are as for single LED events.
   then LED 2 may flash first.
 * Events are slowest, about 17 kHz, if delay lines must be changed for each event.
   This is so if the delay is random, or if it is not zero and neither pixel is fixed.
+
+### Burst pulse mode
+
+Flashes one pixel periodically at up to 5 MHz, for example to test the dead time and
+buffers of a camera. This is much faster than single LED events, as the pixel stays
+connected to `VDIST` and charges again as soon as each trigger ends.
+
+| Key | Action |
+|---|---|
+| Cursors | Select pixel |
+| `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
+| `x` | Duration of each trigger, from 40 to 1000 ns |
+| `-` `f` `+` | Frequency. The time between pulses, which is a whole number of clock cycles, is also shown |
+| `n` | Number of pulses, after which it stops, or 0 to continue until stopped |
+| `E` | Start or stop |
+
+Things to know, all from a simple simulation that must be checked on the board:
+
+* Flashes are almost the same size up to about 2 MHz. Above that there is not enough
+  time to charge, and at 5 MHz they have about half of the full size.
+* The first flash is a few percent brighter than the rest.
+* They are brighter and longer than other flashes at the same voltage, as charge stored
+  on the line to the row of pixels is added to that of the pixel itself.
+* Use a voltage of about 6 V, the initial value, or less. At higher voltages there is
+  also some continuous light while the trigger is on.
+* The last flash of a fixed number is followed by faint light for up to 0.5 µs, while the
+  pixel is disconnected. If stopped by hand there is one more flash.
 
 ### SPI test menu
 
@@ -522,6 +551,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] Shorten the times in the settings menu if possible: DAC settling, charging and
       disconnecting, and settling of the delay lines (50 µs is their maximum)
 - [ ] Charge, discharge and leakage times of pixels, with the charge and hold test
+- [ ] Burst pulse mode: size and length of flashes as a function of frequency and voltage
 
 ### Firmware to write
 

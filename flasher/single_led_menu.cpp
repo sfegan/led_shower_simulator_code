@@ -3,6 +3,8 @@
 
 #include "board.hpp"
 #include "build_date.hpp"
+#include "event_dispatcher.hpp"
+#include "event_sequence.hpp"
 #include "input_menu.hpp"
 #include "pixel_keys.hpp"
 #include "single_led_menu.hpp"
@@ -93,19 +95,18 @@ void SingleLEDMenu::limit_settings()
     settings_.min_intensity = std::min(settings_.min_intensity, settings_.max_intensity);
 }
 
-EventCost SingleLEDMenu::event_cost() const
+uint64_t SingleLEDMenu::min_interval(uint32_t clock_hz) const
 {
     EventCost cost;
     cost.dac_before = settings_.random_intensity;
-    return cost;
+    return EventSequenceBuilder(clock_hz).min_interval(cost);
 }
 
-EventGenerator& SingleLEDMenu::configure_generator(uint32_t clock_hz,
-    uint64_t min_interval, uint32_t seed)
+void SingleLEDMenu::start_dispatcher(uint32_t clock_hz, uint64_t min_interval, uint32_t seed)
 {
     generator_.configure(settings_, seed);
     generator_.intervals().configure(poisson_, frequency_, clock_hz, min_interval);
-    return generator_;
+    EventDispatcher::instance().start(&generator_, scale_, trim_);
 }
 
 EventMenu::KeyResult SingleLEDMenu::process_setting_key(int key, int key_count)

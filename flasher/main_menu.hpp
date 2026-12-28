@@ -9,6 +9,7 @@
 #include "dc_ramp_menu.hpp"
 #include "engineering_menu.hpp"
 #include "menu.hpp"
+#include "burst_menu.hpp"
 #include "saved_state.hpp"
 #include "single_led_menu.hpp"
 #include "spi_test_menu.hpp"
@@ -61,6 +62,7 @@ private:
     // Pulsed mode
     SingleLEDMenu single_led_menu_;
     TwoLEDMenu two_led_menu_;
+    BurstMenu burst_menu_;
     SubMenu pulsed_menu_;
 
     ConfigurationMenu configuration_menu_;

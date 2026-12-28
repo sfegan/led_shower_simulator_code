@@ -63,14 +63,10 @@ int EventMenu::max_main_dac() const
     return board::max_main_dac(scale_, trim_);
 }
 
-uint64_t EventMenu::min_interval() const
-{
-    return EventSequenceBuilder(EventPlayer::clock_hz()).min_interval(event_cost());
-}
-
 double EventMenu::max_rate() const
 {
-    return double(EventPlayer::clock_hz())/min_interval();
+    const uint32_t clock_hz = EventPlayer::clock_hz();
+    return double(clock_hz)/min_interval(clock_hz);
 }
 
 void EventMenu::apply_limits()
@@ -120,8 +116,8 @@ void EventMenu::start()
     auto state = board::read_state();
     selected_row_ = state.row;
     selected_col_ = state.col;
-    EventDispatcher::instance().start(&configure_generator(EventPlayer::clock_hz(),
-        min_interval(), get_rand_32()), scale_, trim_);
+    const uint32_t clock_hz = EventPlayer::clock_hz();
+    start_dispatcher(clock_hz, min_interval(clock_hz), get_rand_32());
     start_time_ = get_absolute_time();
     running_ = true;
     update_progress();
@@ -222,6 +218,14 @@ bool EventMenu::process_key_press(int key, int key_count, int& return_code,
 bool EventMenu::process_timer(bool controller_is_connected, int& return_code,
     absolute_time_t& next_timer)
 {
+    if(running_ and num_events_to_do() > 0
+            and EventDispatcher::instance().num_events() >= num_events_to_do()) {
+        stop(); // Finished
+        if(controller_is_connected) {
+            set_progress_values();
+        }
+    }
+
     ++heartbeat_timer_count_;
     if(controller_is_connected) {
         if(running_ and heartbeat_timer_count_ % 50 == 0) {

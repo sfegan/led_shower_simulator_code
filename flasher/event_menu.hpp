@@ -5,8 +5,6 @@
 
 #include <pico/stdlib.h>
 
-#include "event.hpp"
-#include "event_sequence.hpp"
 #include "menu.hpp"
 #include "saved_state.hpp"
 
@@ -38,10 +36,10 @@ protected:
     virtual KeyResult process_setting_key(int key, int key_count) = 0;
     virtual void set_first_pixel(int row, int col) = 0;  // On opening the menu
     virtual void limit_settings() = 0;                   // DACs and pixels
-    virtual EventCost event_cost() const = 0;
+    virtual uint64_t min_interval(uint32_t clock_hz) const = 0;  // Clock cycles
+    virtual uint32_t num_events_to_do() const { return 0; }     // Zero if no limit
     virtual const char* reason_not_to_start() const { return nullptr; }
-    virtual EventGenerator& configure_generator(uint32_t clock_hz, uint64_t min_interval,
-        uint32_t seed) = 0;
+    virtual void start_dispatcher(uint32_t clock_hz, uint64_t min_interval, uint32_t seed) = 0;
     virtual void set_setting_values(bool draw = true) = 0;
     virtual void set_progress_values(bool draw = true) = 0;
 
@@ -67,7 +65,6 @@ protected:
     std::string average_rate_ = "-";
 
 private:
-    uint64_t min_interval() const;      // Clock cycles
     void change_frequency(bool increase, bool fast);
     void update_progress();
     void start();

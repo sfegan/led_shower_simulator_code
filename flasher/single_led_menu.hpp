@@ -17,9 +17,8 @@ protected:
     KeyResult process_setting_key(int key, int key_count) final;
     void set_first_pixel(int row, int col) final;
     void limit_settings() final;
-    EventCost event_cost() const final;
-    EventGenerator& configure_generator(uint32_t clock_hz, uint64_t min_interval,
-        uint32_t seed) final;
+    uint64_t min_interval(uint32_t clock_hz) const final;
+    void start_dispatcher(uint32_t clock_hz, uint64_t min_interval, uint32_t seed) final;
     void set_setting_values(bool draw = true) final;
     void set_progress_values(bool draw = true) final;
 
