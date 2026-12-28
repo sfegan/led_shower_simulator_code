@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Play sequences of steps (see EventSequenceBuilder) on the pins of the board, with
+// Play sequences of steps (see sequence.hpp) on the pins of the board, with
 // the PIO fed by DMA so that the timing does not depend on the CPU.
 //
 // Sequences are written into one of a number of buffers, each of which should have
@@ -19,7 +19,9 @@ public:
 
     static uint32_t clock_hz();
 
-    void start(); // Take control of the pins, which must all be low
+    // Take control of the pins that control the board, which must all be low, and any
+    // others that are given
+    void start(uint32_t extra_pins = 0);
     void stop();  // Stop at once and give back control of the pins, all low
 
     uint32_t* get_free_buffer(); // Returns nullptr if there is none
@@ -31,6 +33,7 @@ public:
     uint32_t num_gaps() const { return num_gaps_; }
 
 private:
+    uint32_t pins_ = 0;
     volatile uint32_t num_events_ = 0;
     volatile uint32_t num_gaps_ = 0;
 };

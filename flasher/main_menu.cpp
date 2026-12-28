@@ -45,6 +45,7 @@ MainMenu::MainMenu():
     board_test_menu_("Board calibration and test", {
         {'E', "Engineering menu", &engineering_menu_},
         {'S', "SPI test menu", &spi_test_menu_},
+        {'H', "Charge and hold test", &charge_test_menu_},
         {'D', "DC star mode calibration", &dc_calibration_menu_}}),
     dc_star_menu_("DC star mode", {
         {'f', "Single channel fixed level", &dc_level_menu_},
@@ -56,6 +57,7 @@ MainMenu::MainMenu():
 {
     timer_interval_us_ = 1000000; // 1Hz
     add_saved_state_supplier(&configuration_menu_);
+    add_saved_state_supplier(&charge_test_menu_);
     add_saved_state_supplier(&dc_calibration_menu_);
     add_saved_state_supplier(&dc_level_menu_);
     add_saved_state_supplier(&dc_ramp_menu_);

@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "charge_test_menu.hpp"
 #include "configuration_menu.hpp"
 #include "dc_calibration_menu.hpp"
 #include "dc_level_menu.hpp"
@@ -48,6 +49,7 @@ private:
     // Board calibration and test
     EngineeringMenu engineering_menu_;
     SPItestMenu spi_test_menu_;
+    ChargeTestMenu charge_test_menu_;
     DCCalibrationMenu dc_calibration_menu_;
     SubMenu board_test_menu_;
 

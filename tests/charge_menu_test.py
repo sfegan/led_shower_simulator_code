@@ -1,0 +1,61 @@
+"""Test of charge and hold menu in emulator. Argument is the path to the emulator."""
+import re
+from terminal import *
+import terminal
+
+
+def log_lines():
+    return [(float(m[1]), m[2]) for m in
+            (re.match(r'\s*([\d.]+)  (.*)', line) for line in open(B + '.log')) if m]
+
+
+def shown(t, key, wait=0.25):
+    t.out = b''
+    t.key(key, wait)
+    return re.sub(r'\x1b(\[[?\d;]*[A-Za-z]|[78])', ' ', t.out.decode(errors='replace'))
+
+
+t = T()
+t.pump(0.6)
+t.key('C', 0.3)
+ck('needs a capital letter', 'hold test' not in shown(t, 'h', 0.3))
+ck('menu opens', 'Charge and hold test' in shown(t, 'H', 0.4))
+t.key('\x1b[C')
+t.typ('m200\rc2.5\rh50\rl100\rx1.5\r')
+text = shown(t, 'o')
+t.typ('40\r')
+ck('time for cycle', '90.004' in t.out.decode(errors='replace'))
+ck('too short refused', '\a' in ''.join(shown(t, k, 0.2) for k in 'c0\r'))
+t.pump(0.8)
+
+n = len(log_lines())
+t.key('E', 1.5)
+ck('settings locked', '\a' in shown(t, 'm'))
+text = shown(t, 'E', 0.4)
+lines = log_lines()[n:]
+charged = [x[0] for x in lines if x[1].startswith('A2 (cell 2) charged to 7.782')]
+fired = [x[0] for x in lines if x[1].startswith('FLASH A2 (cell 2) from 7.782')]
+pulses = [x[0] for x in lines if x[1].startswith('Logger pulse')]
+# The last may be from stopping, which discharges the pixel
+holds = [b - a for a, b in zip(charged, fired)][:-1]
+ck('%d cycles, holds from %.6f to %.6f s' % (len(fired), min(holds), max(holds)),
+   len(fired) > 12 and all(abs(h - 0.05) < 2e-6 for h in holds))
+ck('five logger pulses in each, from the start', all(
+    len(p) == 5 and all(abs(q - c - 0.01*i) < 2e-6 for i, q in enumerate(p))
+    for c in charged[:len(holds)] for p in [[q for q in pulses if c - 1e-6 < q < c + 0.05]]))
+ck('periods', all(abs(b - a - 0.090004) < 2e-6 for a, b in zip(charged, charged[1:])))
+ck('stopped', '>ON<' not in text and 'off' in text)
+
+# Pulsed events still work afterwards, without logger pulses
+t.key('q')
+t.key('q')
+t.key('p', 0.3)
+t.key('1', 0.3)
+n = len(log_lines())
+t.key('E', 0.6)
+t.key('E', 0.3)
+lines = [x[1] for x in log_lines()[n:]]
+ck('events afterwards', sum(x.startswith('FLASH A2') for x in lines) > 30
+   and not any('Logger' in x for x in lines))
+t.key('\x1d')
+sys.exit(1 if terminal.failed else 0)

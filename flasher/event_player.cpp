@@ -91,7 +91,7 @@ uint32_t EventPlayer::clock_hz()
     return clock_get_hz(clk_sys);
 }
 
-void EventPlayer::start()
+void EventPlayer::start(uint32_t extra_pins)
 {
     if(not initialised) {
         program_offset = pio_add_program(pio, &event_player_program);
@@ -110,7 +110,8 @@ void EventPlayer::start()
     num_gaps_ = 0;
 
     // PIO: all of the GPIOs are written to, but it only controls those given to it
-    uint32_t pins = board::control_pins();
+    pins_ = board::control_pins() | extra_pins;
+    const uint32_t pins = pins_;
     pio_sm_config config = event_player_program_get_default_config(program_offset);
     sm_config_set_out_pins(&config, 0, 32);
     sm_config_set_out_shift(&config, true, true, 32);
@@ -156,8 +157,9 @@ void EventPlayer::stop()
     pio_sm_set_enabled(pio, sm, false);
     pio_sm_clear_fifos(pio, sm);
 
-    // Disconnect pixel before changing any other pins
-    uint32_t pins = board::control_pins();
+    // Disconnect pixel before changing any other pins. Those that are not used to
+    // control the board become inputs again.
+    const uint32_t pins = pins_;
     gpio_clr_mask(pins);
     gpio_set_function(DAC_EN_PIN, GPIO_FUNC_SIO);
     busy_wait_us_32(2);

@@ -84,15 +84,7 @@ uint64_t EventSequenceBuilder::min_interval(const EventCost& cost) const
 inline void EventSequenceBuilder::step(uint32_t pins, uint64_t cycles)
 {
     elapsed_ += cycles;
-    constexpr uint64_t MAX_CYCLES = 0xFFFFFFFF;
-    while(cycles > MAX_CYCLES) {
-        // Split so that the part remaining is never too short
-        *next_word_++ = pins;
-        *next_word_++ = MAX_CYCLES/2 - STEP_OVERHEAD;
-        cycles -= MAX_CYCLES/2;
-    }
-    *next_word_++ = pins;
-    *next_word_++ = std::max(uint32_t(cycles), STEP_OVERHEAD) - STEP_OVERHEAD;
+    next_word_ = write_step(next_word_, pins, cycles);
 }
 
 void EventSequenceBuilder::write_dac(uint32_t pins, int value)
@@ -180,4 +172,27 @@ size_t EventSequenceBuilder::append(Event& event, uint32_t* buffer)
     step(pin(TRIG_PIN), trigger_);
     step(0, recover_);
     return next_word_ - buffer;
+}
+
+void EventSequenceGenerator::start(uint32_t clock_hz)
+{
+    builder_ = EventSequenceBuilder(clock_hz);
+    builder_.reset(initial_main_dac(), initial_delay());
+    event_.flashes.reserve(generator_->max_flashes());
+}
+
+size_t EventSequenceGenerator::fill(uint32_t* buffer, size_t max_words,
+    uint64_t max_duration, uint32_t& num_triggers)
+{
+    const size_t max_event_words = builder_.max_words(generator_->max_flashes());
+    size_t num_words = 0;
+    uint64_t duration = 0;
+    num_triggers = 0;
+    while(num_words + max_event_words <= max_words and duration < max_duration) {
+        generator_->generate(event_);
+        num_words += builder_.append(event_, buffer + num_words);
+        duration += event_.interval;
+        ++num_triggers;
+    }
+    return num_words;
 }

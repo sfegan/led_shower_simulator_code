@@ -4,6 +4,8 @@ pico_generate_pio_header(flasher ${CMAKE_CURRENT_LIST_DIR}/event_player.pio)
 
 target_sources(flasher PRIVATE flasher.cpp
         board.cpp
+        charge_test_generator.cpp
+        charge_test_menu.cpp
         configuration_menu.cpp
         dc_calibration_menu.cpp
         dc_level_menu.cpp

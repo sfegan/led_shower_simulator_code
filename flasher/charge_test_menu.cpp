@@ -1,0 +1,288 @@
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+#include "board.hpp"
+#include "build_date.hpp"
+#include "charge_test_menu.hpp"
+#include "event_dispatcher.hpp"
+#include "input_menu.hpp"
+#include "pixel_keys.hpp"
+
+namespace {
+    static BuildDate build_date(__DATE__,__TIME__);
+
+    // Limits of settings, in the units shown
+    constexpr float MIN_SHORT_TIME = 0.05f;     // Charge and trigger, us
+    constexpr float MAX_SHORT_TIME = 1000.0f;
+    constexpr float MIN_LONG_TIME  = 0.001f;    // Hold and wait, ms
+    constexpr float MAX_LONG_TIME  = 100000.0f;
+    constexpr float MAX_LOGGER_FREQUENCY = 100000.0f; // Hz
+
+    std::string format_value(const char* format, double value)
+    {
+        char buffer[20];
+        snprintf(buffer, sizeof(buffer), format, value);
+        return buffer;
+    }
+}
+
+ChargeTestMenu::ChargeTestMenu():
+    SimpleItemValueMenu(make_menu_items(), "Charge and hold test")
+{
+    set_setting_values(false);
+    set_progress_values(false);
+}
+
+std::vector<SimpleItemValueMenu::MenuItem> ChargeTestMenu::make_menu_items()
+{
+    std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
+    menu_items.at(MIP_CYCLES)     = {"Number of cycles", 10, "-"};
+    menu_items.at(MIP_CYCLE_TIME) = {"Time for each cycle (ms)", 10, ""};
+    menu_items.at(MIP_VDIST)      = {"VDIST calculated from DACs (V)", 6, ""};
+
+    menu_items.at(MIP_ROWCOL)     = {"Cursors : Change column & row", 3, ""};
+    menu_items.at(MIP_INTENSITY)  = {"</m/>   : Intensity (MAIN DAC)", 3, ""};
+    menu_items.at(MIP_SCALE)      = {"s       : SCALE DAC (VREF)", 3, ""};
+    menu_items.at(MIP_TRIM)       = {"t       : TRIM DAC (VTRIM)", 3, ""};
+    menu_items.at(MIP_CHARGE)     = {"c       : Time to charge pixel (us)", 10, ""};
+    menu_items.at(MIP_HOLD)       = {"h       : Time to hold before trigger (ms)", 10, ""};
+    menu_items.at(MIP_LOGGER)     = {"l       : Data logger pulses (GPIO22) in hold (Hz)", 10, ""};
+    menu_items.at(MIP_TRIGGER)    = {"x       : Duration of trigger (us)", 10, ""};
+    menu_items.at(MIP_WAIT)       = {"o       : Time from trigger to next charge (ms)", 10, ""};
+    menu_items.at(MIP_RUN)        = {"E       : Start / stop", 4, ""};
+    menu_items.at(MIP_EXIT)       = {"q       : Stop and exit menu", 0, ""};
+    return menu_items;
+}
+
+void ChargeTestMenu::set_progress_values(bool draw)
+{
+    if(running_) {
+        // Left on display once stopped
+        menu_items_[MIP_CYCLES].set_value(
+            std::to_string(EventDispatcher::instance().num_events()));
+    }
+    menu_items_[MIP_RUN].set_onoff(running_);
+    if(draw) {
+        draw_item_value(MIP_CYCLES);
+        draw_item_value(MIP_RUN);
+    }
+}
+
+void ChargeTestMenu::set_setting_values(bool draw)
+{
+    menu_items_[MIP_CYCLE_TIME].set_value(format_value("%.3f",
+        double(settings_.wait_time_ms) + settings_.hold_time_ms
+        + 0.001*(double(settings_.charge_time_us) + settings_.trigger_time_us)));
+    menu_items_[MIP_VDIST].set_value(format_value("%.3f",
+        board::calculate_vdist(settings_.intensity, scale_, trim_)));
+    menu_items_[MIP_ROWCOL].set_value(pixel_name(settings_.row, settings_.col));
+    menu_items_[MIP_INTENSITY].set_value(std::to_string(settings_.intensity));
+    menu_items_[MIP_SCALE].set_value(std::to_string(scale_));
+    menu_items_[MIP_TRIM].set_value(std::to_string(trim_));
+    menu_items_[MIP_CHARGE].set_value(format_value("%.3f", settings_.charge_time_us));
+    menu_items_[MIP_HOLD].set_value(format_value("%.3f", settings_.hold_time_ms));
+    menu_items_[MIP_LOGGER].set_value(settings_.logger_frequency > 0 ?
+        format_value("%.1f", settings_.logger_frequency) : "off");
+    menu_items_[MIP_TRIGGER].set_value(format_value("%.3f", settings_.trigger_time_us));
+    menu_items_[MIP_WAIT].set_value(format_value("%.3f", settings_.wait_time_ms));
+    if(draw) {
+        for(int item = MIP_CYCLE_TIME; item < MIP_RUN; ++item) {
+            if(item != MIP_EMPTY_LINE) {
+                draw_item_value(item);
+            }
+        }
+    }
+}
+
+void ChargeTestMenu::start()
+{
+    generator_.configure(settings_);
+    EventDispatcher::instance().start(&generator_, scale_, trim_);
+    running_ = true;
+}
+
+void ChargeTestMenu::stop()
+{
+    if(running_) {
+        EventDispatcher::instance().stop();
+        set_progress_values(false);
+        running_ = false;
+        board::select_pixel(settings_.row, settings_.col);
+    }
+}
+
+bool ChargeTestMenu::event_loop_starting(int& return_code)
+{
+    // Lines may have been left on by the engineering menu
+    board::outputs_off();
+    auto state = board::read_state();
+    settings_.row = state.row;
+    settings_.col = state.col;
+    settings_.intensity = std::min(settings_.intensity, board::max_main_dac(scale_, trim_));
+    set_setting_values(false);
+    set_progress_values(false);
+    return true;
+}
+
+void ChargeTestMenu::event_loop_finishing(int& return_code)
+{
+    stop();
+}
+
+bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
+    const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
+{
+    if(key == 'q' or key == 'Q') {
+        return_code = 0;
+        return false;
+    }
+
+    if(key == 'E') {
+        if(running_) {
+            stop();
+        } else {
+            start();
+        }
+        set_progress_values();
+        return true;
+    }
+
+    if(running_) {
+        // Settings cannot be changed while running
+        if(key_count == 1) {
+            beep();
+        }
+        return true;
+    }
+
+    if(process_pixel_keys(settings_.row, settings_.col, key, key_count)) {
+        board::select_pixel(settings_.row, settings_.col);
+        set_setting_values();
+        return true;
+    }
+
+    const int max_main = board::max_main_dac(scale_, trim_);
+    const int step = key_count >= 15 ? 5 : 1;
+    auto input = [this](float& value, float min, float max, int iitem) {
+        InplaceInputMenu::input_value_in_range(value, min, max, this, iitem, 10); };
+    switch(key) {
+    case '<':
+        decrease_value_in_range(settings_.intensity, 0, step, key_count==1);
+        break;
+    case '>':
+        increase_value_in_range(settings_.intensity, max_main, step, key_count==1);
+        break;
+    case 'm':
+    case 'M':
+        InplaceInputMenu::input_value_in_range(settings_.intensity, 0, max_main,
+            this, MIP_INTENSITY, 3);
+        break;
+    case 's':
+    case 'S':
+        InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, MIP_SCALE);
+        break;
+    case 't':
+    case 'T':
+        InplaceInputMenu::input_value_in_range(trim_, 0, 255, this, MIP_TRIM);
+        break;
+    case 'c':
+    case 'C':
+        input(settings_.charge_time_us, MIN_SHORT_TIME, MAX_SHORT_TIME, MIP_CHARGE);
+        break;
+    case 'h':
+    case 'H':
+        input(settings_.hold_time_ms, MIN_LONG_TIME, MAX_LONG_TIME, MIP_HOLD);
+        break;
+    case 'l':
+    case 'L':
+        input(settings_.logger_frequency, 0, MAX_LOGGER_FREQUENCY, MIP_LOGGER);
+        break;
+    case 'x':
+    case 'X':
+        input(settings_.trigger_time_us, MIN_SHORT_TIME, MAX_SHORT_TIME, MIP_TRIGGER);
+        break;
+    case 'o':
+    case 'O':
+        input(settings_.wait_time_ms, MIN_LONG_TIME, MAX_LONG_TIME, MIP_WAIT);
+        break;
+    default:
+        if(key_count == 1) {
+            beep();
+        }
+        return true;
+    }
+    settings_.intensity = std::min(settings_.intensity, board::max_main_dac(scale_, trim_));
+    set_setting_values();
+    return true;
+}
+
+bool ChargeTestMenu::process_timer(bool controller_is_connected, int& return_code,
+    absolute_time_t& next_timer)
+{
+    ++heartbeat_timer_count_;
+    if(controller_is_connected) {
+        if(running_ and heartbeat_timer_count_ % 50 == 0) {
+            set_progress_values();
+        }
+        if(heartbeat_timer_count_ == 100) {
+            set_heartbeat(!heartbeat_);
+        }
+    }
+    if(heartbeat_timer_count_ == 100) {
+        heartbeat_timer_count_ = 0;
+    }
+    return true;
+}
+
+std::vector<int32_t> ChargeTestMenu::get_saved_state()
+{
+    // All times and frequencies are multiplied by 1000
+    auto scaled = [](float value) { return int32_t(std::lround(value*1000.0)); };
+    return { settings_.intensity, scale_, trim_, scaled(settings_.charge_time_us),
+        scaled(settings_.hold_time_ms), scaled(settings_.trigger_time_us),
+        scaled(settings_.wait_time_ms), scaled(settings_.logger_frequency) };
+}
+
+bool ChargeTestMenu::set_saved_state(const std::vector<int32_t>& state)
+{
+    if(state.size() != 8) {
+        return false;
+    }
+    for(int i=0; i<3; ++i) {
+        if(state[i] < 0 or state[i] > 255) {
+            return false;
+        }
+    }
+    ChargeTestSettings settings;
+    settings.intensity = state[0];
+    settings.charge_time_us = state[3]*0.001f;
+    settings.hold_time_ms = state[4]*0.001f;
+    settings.trigger_time_us = state[5]*0.001f;
+    settings.wait_time_ms = state[6]*0.001f;
+    settings.logger_frequency = state[7]*0.001f;
+    auto is_valid = [](float value, float min, float max) {
+        return value >= 0.999f*min and value <= 1.001f*max; };
+    if(not is_valid(settings.charge_time_us, MIN_SHORT_TIME, MAX_SHORT_TIME)
+            or not is_valid(settings.hold_time_ms, MIN_LONG_TIME, MAX_LONG_TIME)
+            or not is_valid(settings.trigger_time_us, MIN_SHORT_TIME, MAX_SHORT_TIME)
+            or not is_valid(settings.wait_time_ms, MIN_LONG_TIME, MAX_LONG_TIME)
+            or not is_valid(settings.logger_frequency, 0, MAX_LOGGER_FREQUENCY)) {
+        return false;
+    }
+    settings_ = settings;
+    scale_ = state[1];
+    trim_ = state[2];
+    set_setting_values(false);
+    return true;
+}
+
+int32_t ChargeTestMenu::get_version()
+{
+    return 0;
+}
+
+int32_t ChargeTestMenu::get_supplier_id()
+{
+    return 0x54474843; // "CHGT"
+}

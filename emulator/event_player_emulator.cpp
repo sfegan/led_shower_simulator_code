@@ -1,9 +1,9 @@
 #include "event_player.hpp"
 
 #include "board.hpp"
-#include "event_sequence.hpp"
 #include "gpio_emulator.hpp"
 #include "pico_emulator.hpp"
+#include "sequence.hpp"
 
 // Version of EventPlayer for the emulator. Steps are played in batches each time
 // that poll() is called. The time given to the board model, and so to the log, is
@@ -29,8 +29,9 @@ uint32_t EventPlayer::clock_hz()
     return 125000000;
 }
 
-void EventPlayer::start()
+void EventPlayer::start(uint32_t extra_pins)
 {
+    pins_ = board::control_pins() | extra_pins;
     published = completed = 0;
     next_word = 0;
     next_time = get_absolute_time()*1e-6;
@@ -40,7 +41,7 @@ void EventPlayer::start()
 
 void EventPlayer::stop()
 {
-    gpio_put_masked(board::control_pins(), 0);
+    gpio_put_masked(pins_, 0);
 }
 
 uint32_t* EventPlayer::get_free_buffer()
@@ -63,9 +64,9 @@ void EventPlayer::poll()
     }
     while(completed != published and next_time <= now) {
         Buffer& buffer = buffers[completed % NUM_BUFFERS];
-        gpio_put_at_time(board::control_pins(), buffer.words[next_word], next_time);
+        gpio_put_at_time(pins_, buffer.words[next_word], next_time);
         next_time += (double(buffer.words[next_word+1])
-            + EventSequenceBuilder::STEP_OVERHEAD)/clock_hz();
+            + STEP_OVERHEAD)/clock_hz();
         next_word += 2;
         if(next_word >= buffer.num_words) {
             num_events_ = num_events_ + buffer.num_events;

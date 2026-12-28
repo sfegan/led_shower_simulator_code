@@ -6,6 +6,7 @@
 
 #include "board.hpp"
 #include "event.hpp"
+#include "sequence.hpp"
 
 // What must be done for each event, on which the minimum interval depends
 struct EventCost {
@@ -15,9 +16,7 @@ struct EventCost {
     unsigned num_delays = 0;     // Number of delay lines to be programmed
 };
 
-// Convert events into sequences of steps to be played by the PIO. Each step is two
-// words: the state of all the GPIO pins, and the number of clock cycles for which
-// to hold it, less STEP_OVERHEAD.
+// Convert events into sequences of steps to be played by the PIO
 //
 // The sequence for an event starts when the trigger of the previous one has ended:
 //   1. Set the DAC and program delay lines, if they must change
@@ -28,8 +27,6 @@ struct EventCost {
 // All of the lines are low at the end, so it is safe to stop between events.
 class EventSequenceBuilder {
 public:
-    static constexpr uint32_t STEP_OVERHEAD = 4; // Clock cycles, see event_player.pio
-
     explicit EventSequenceBuilder(uint32_t clock_hz,
         const board::EventTimings& timings = board::event_timings());
 
@@ -71,4 +68,20 @@ private:
     // Progress of append()
     uint32_t* next_word_ = nullptr;
     uint64_t elapsed_ = 0;
+};
+
+// Generate sequences from a source of events
+class EventSequenceGenerator: public SequenceGenerator {
+public:
+    void set_event_generator(EventGenerator* generator) { generator_ = generator; }
+
+    void start(uint32_t clock_hz) final;
+    size_t fill(uint32_t* buffer, size_t max_words, uint64_t max_duration,
+        uint32_t& num_triggers) final;
+    uint8_t initial_delay() const final { return generator_->initial_delay(); }
+
+private:
+    EventGenerator* generator_ = nullptr;
+    EventSequenceBuilder builder_ { 1 };  // Replaced on starting, when clock is known
+    Event event_;
 };

@@ -4,8 +4,9 @@
 
 #include "event.hpp"
 #include "event_player.hpp"
+#include "event_sequence.hpp"
 
-// Generate events on core 1 and play them on the board. Core 0 starts and stops
+// Generate events, or other sequences, on core 1 and play them on the board. Core 0 starts and stops
 // this, and must not use the board, or change the generator, in between.
 class EventDispatcher {
 public:
@@ -15,6 +16,7 @@ public:
     }
 
     void start(EventGenerator* generator, int scale_dac, int trim_dac);
+    void start(SequenceGenerator* generator, int scale_dac, int trim_dac);
     void stop();  // Returns once events have stopped and all pixels are discharged
 
     bool is_running() const { return state_ != STATE_IDLE; }
@@ -37,7 +39,8 @@ private:
     volatile State state_ = STATE_IDLE;
 
     bool core1_launched_ = false;
-    EventGenerator* generator_ = nullptr;
+    EventSequenceGenerator event_sequence_generator_;
+    SequenceGenerator* generator_ = nullptr;
     int scale_dac_ = 0;
     int trim_dac_ = 0;
     EventPlayer player_;

@@ -6,7 +6,6 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "event_dispatcher.hpp"
-#include "event_sequence.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -17,6 +16,14 @@ namespace {
 }
 
 void EventDispatcher::start(EventGenerator* generator, int scale_dac, int trim_dac)
+{
+    if(not is_running() and generator != nullptr) {
+        event_sequence_generator_.set_event_generator(generator);
+        start(&event_sequence_generator_, scale_dac, trim_dac);
+    }
+}
+
+void EventDispatcher::start(SequenceGenerator* generator, int scale_dac, int trim_dac)
 {
     if(is_running() or generator == nullptr) {
         return;
@@ -66,20 +73,16 @@ void EventDispatcher::run()
 {
     board::outputs_off();
     board::pulse_trigger(); // Discharge any pixels that are charged
-    board::write_all_dacs(0, scale_dac_, trim_dac_);
+    board::write_all_dacs(generator_->initial_main_dac(), scale_dac_, trim_dac_);
     board::select_dac(board::DAC::MAIN);
     board::program_all_delays(generator_->initial_delay());
     board::wait_us(board::event_timings().delay_settle/1000 + 1);
     board::all_low();
 
     const uint32_t clock_hz = EventPlayer::clock_hz();
-    EventSequenceBuilder builder(clock_hz);
-    builder.reset(0, generator_->initial_delay());
-    Event event;
-    event.flashes.reserve(generator_->max_flashes());
-    const size_t max_event_words = builder.max_words(generator_->max_flashes());
+    generator_->start(clock_hz);
 
-    player_.start();
+    player_.start(generator_->extra_pins());
     state_ = STATE_RUNNING;
     while(state_ == STATE_RUNNING) {
         player_.poll();
@@ -88,18 +91,10 @@ void EventDispatcher::run()
             player_.idle();
             continue;
         }
-        size_t num_words = 0;
-        uint32_t num_events = 0;
-        uint64_t duration = 0;
-        while(num_words + max_event_words <= EventPlayer::BUFFER_WORDS
-            and duration < clock_hz/BUFFERS_PER_SECOND)
-        {
-            generator_->generate(event);
-            num_words += builder.append(event, buffer + num_words);
-            duration += event.interval;
-            ++num_events;
-        }
-        player_.play_buffer(num_words, num_events);
+        uint32_t num_triggers = 0;
+        size_t num_words = generator_->fill(buffer, EventPlayer::BUFFER_WORDS,
+            clock_hz/BUFFERS_PER_SECOND, num_triggers);
+        player_.play_buffer(num_words, num_triggers);
     }
     player_.stop();
 

@@ -19,6 +19,7 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | Manual control of every line on the board | Working |
 | DC ("star") mode on one pixel, at a fixed level or with ramp up and down | Working |
 | Programming the delay of one pixel, and test triggers | Working |
+| Test of charge, hold and discharge times | Working in the emulator, uses PIO and DMA as below |
 | Saving settings to flash | Working |
 | Single LED events: fixed, random or sequential pixel, with fixed or random intensity and timing | Working in the emulator. PIO and DMA not tested on a Pico |
 | Scan of DAC values for calibration of DC mode | Working, but results are not used yet |
@@ -135,6 +136,7 @@ The menus are arranged as follows:
 * Board calibration and test (`C`)
   * Engineering menu (`E`)
   * SPI test menu (`S`)
+  * Charge and hold test (`H`)
   * DC star mode calibration (`D`)
 * DC star mode (`d`)
   * Single channel fixed level (`f`)
@@ -258,6 +260,36 @@ for both. Most keys are as for single LED events.
 | `P` | Program the delay into the selected pixel |
 | `T` | Send one trigger |
 | `A` | Send triggers continuously at 10 Hz |
+
+### Charge and hold test
+
+Repeatedly charges one pixel, holds it with nothing connected, and then triggers it,
+with adjustable times. This is to measure how quickly pixels charge and discharge, and
+how much they leak.
+
+| Key | Action |
+|---|---|
+| Cursors | Select pixel |
+| `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
+| `c` | Time to charge, 0.05 to 1000 µs |
+| `h` | Time to hold, 0.001 ms to 100 s |
+| `l` | Frequency of pulses to the data logger while holding, up to 100 kHz, or 0 for none. The first is at the start of the hold |
+| `x` | Duration of the trigger, 0.05 to 1000 µs. The DS1124 needs at least 0.04 µs |
+| `o` | Time from the end of the trigger to the next charge, 0.001 ms to 100 s |
+| `E` | Start or stop |
+
+The times are independent of those in the settings menu, and are exact to one clock
+cycle (8 ns on RP2040). Pulses are on GPIO 22, and are high for half of their period or
+10 ms, whichever is shorter.
+
+* **Charging:** look at the capacitor of the pixel with a scope, triggered by GPIO 16
+  (charge). Or reduce the charge time until the flash becomes weaker.
+* **Discharging:** look at the capacitor or LED, triggered by GPIO 17 (trigger).
+* **Leakage:** measure the brightness of the flash as the hold time is increased. **Do
+  not connect an ordinary probe or meter to the capacitor for this.** It is only
+  150 pF, so with a 10 MΩ input it discharges in about 1.5 ms, much faster than the
+  leakage. A buffer with an input of many GΩ and few pF is needed, and only this makes
+  the logger pulses useful for leakage.
 
 ### DC star mode calibration
 
@@ -421,6 +453,7 @@ Installing new firmware does not normally erase them.
 | `flasher/interval_generator.*` | Periodic or Poisson time between events |
 | `flasher/random.*` | Fast random numbers |
 | `flasher/event_sequence.*` | Converts events to sequences of pin states. **All timing of pulses is here**, other than what can be changed in the settings menu, which is in `board.hpp` |
+| `flasher/sequence.hpp` | Definition of a sequence, and interface of sequence generators |
 | `flasher/event_player.*` | Plays sequences with the PIO and DMA |
 | `flasher/event_dispatcher.*` | Runs the above on core 1 |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
@@ -478,11 +511,10 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] First flashes: one fixed pixel at 100 Hz
 - [ ] Shorten the times in the settings menu if possible: DAC settling, charging and
       disconnecting, and settling of the delay lines (50 µs is their maximum)
-- [ ] Leakage of the pixel capacitors: light against time from charge to trigger
+- [ ] Charge, discharge and leakage times of pixels, with the charge and hold test
 
 ### Firmware to write
 
-- [ ] Adjustable time from charge to trigger, needed for the leakage test
 - [ ] Maximum distance between random pairs of pixels in two LED events
 - [ ] Correct the delays for differences between delay lines, once calibrated. The
       first pixel will need a small delay, so that corrections can be of either sign

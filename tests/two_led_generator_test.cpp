@@ -105,7 +105,7 @@ int main()
                 size_t num_words = builder.append(event, buffer);
                 uint64_t duration = 0;
                 for(size_t j=1; j<num_words; j+=2) {
-                    duration += uint64_t(buffer[j]) + EventSequenceBuilder::STEP_OVERHEAD;
+                    duration += uint64_t(buffer[j]) + STEP_OVERHEAD;
                 }
                 // The first may take longer, as the board is not in its usual state
                 if(i > 0 and duration != event.interval) {
