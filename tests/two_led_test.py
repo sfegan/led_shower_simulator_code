@@ -40,7 +40,7 @@ t.key('p', 0.3)
 text = shown(t, '2', 0.4)
 ck('pixels are different at first', 'A1 / A2' in text and 'LED 1' in text)
 ck('fits on screen', 'Stop events and exit menu' in text)
-ck('rate for same intensity', '267.1 kHz' in text)
+ck('rate for same intensity', '268.3 kHz' in text)
 
 ck('one voltage for same intensity', re.search(r'random \(V\) \.+ *4\.980 +\W', text) and '4.980 / ' not in text)
 ck('cursor passes over other pixel', 'A3 / A2' in shown(t, RIGHT))

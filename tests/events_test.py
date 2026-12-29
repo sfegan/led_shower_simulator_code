@@ -18,7 +18,7 @@ time.sleep(.3); ck('stopped',len(flashes())-n0==len(f))
 # prototype board, random everything, Poisson
 t.key('q'); t.key('q'); t.key('S',.3); t.key('v'); t.key('q'); t.key('p',.3); t.key('1',.4); t.typ('pida20\rb220\rf100\r'); n0=len(flashes()); t.key('E',12); t.key('E',.4); f=flashes()[n0:]
 d=[b[0]-a[0] for a,b in zip(f,f[1:])]; c=st.pstdev(d)/st.mean(d)
-ck('Poisson 100 Hz: %d flashes, mean %.5f s, rms/mean %.3f, min %.6f'%(len(f),st.mean(d),c,min(d)),abs(st.mean(d)-.01)<.001 and .9<c<1.1 and min(d)>4e-6)
+ck('Poisson 100 Hz: %d flashes, mean %.5f s, rms/mean %.3f, min %.6f'%(len(f),st.mean(d),c,min(d)),abs(st.mean(d)-.01)<.001 and .9<c<1.1 and min(d)>3.2e-6)
 ok={r+str(c) for r in 'HI' for c in range(1,17)}|{r+str(c) for r in 'ABCDEFGHIJKLMNOP' for c in (8,9)}|{'A1','A16','P1','P16'}
 cells={x[1] for x in f}; v=[x[2] for x in f]
 ck('random pixels: %d different, all fitted'%len(cells),cells<=ok and len(cells)>=60)

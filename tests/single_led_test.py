@@ -43,7 +43,7 @@ t = T()
 t.pump(0.6)
 t.key('p', 0.3)
 text = shown(t, '1', 0.4)
-ck('maximum rate in kHz', '490.2 kHz' in text and '490196' not in text)
+ck('maximum rate in kHz', '493.4 kHz' in text and '493421' not in text)
 ck('pixel shown when fixed', 'A1' in text)
 ck('cursor moves fixed pixel', 'A2' in shown(t, '\x1b[C'))
 
@@ -86,7 +86,7 @@ for start, key, end in (('29.9', '+', '30.0 Hz'), ('30', '+', '31.0 Hz'), ('30',
 ck('beeps at minimum', '\a' in shown(t, '-'))
 t.typ('f490000\r')
 f = last_frequency(shown(t, '+'))
-ck('limited to maximum: ' + f, f == '490.196 kHz')
+ck('limited to maximum: ' + f, f == '493.421 kHz')
 ck('beeps at maximum', '\a' in shown(t, '+'))
 
 # Sequence of pixels, more than once around for each version of the board

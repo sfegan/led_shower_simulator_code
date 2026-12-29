@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.12)
 
+# Build for the Pico 2 unless something else is requested
+if(NOT DEFINED PICO_BOARD AND NOT DEFINED PICO_PLATFORM
+        AND NOT DEFINED ENV{PICO_BOARD} AND NOT DEFINED ENV{PICO_PLATFORM})
+    set(PICO_BOARD pico2 CACHE STRING "Board type")
+endif()
+
 # Pull in SDK (must be before project)
 include(pico_sdk_import.cmake)
 

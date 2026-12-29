@@ -26,7 +26,7 @@ namespace {
 
 uint32_t EventPlayer::clock_hz()
 {
-    return 125000000;
+    return 150000000; // Pico 2
 }
 
 void EventPlayer::start(uint32_t extra_pins)

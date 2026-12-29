@@ -38,8 +38,11 @@ are updated automatically on each push to `main`:
 
 | Board | File | Drive name |
 |---|---|---|
-| Pico, Pico H (RP2040) | `flasher-rp2040.uf2` | `RPI-RP2` |
 | Pico 2 (RP2350) | `flasher-rp2350.uf2` | `RP2350` |
+| Pico, Pico H (RP2040) | `flasher-rp2040.uf2` | `RPI-RP2` |
+
+The firmware is intended for the Pico 2. It is still built for the original Pico, but
+this is not used.
 
 1. Hold down the BOOTSEL button on the Pico while connecting it to USB.
 2. Copy the UF2 file to the drive that appears. The Pico restarts by itself.
@@ -56,12 +59,12 @@ firmware has been built with version 2.2.0 of the SDK.
 
 ```sh
 export PICO_SDK_PATH=/path/to/pico-sdk
-cmake -S . -B build/rp2040 -DPICO_PLATFORM=rp2040 -DCMAKE_BUILD_TYPE=Release
-make -C build/rp2040 -j4
+cmake -S . -B build/pico2 -DCMAKE_BUILD_TYPE=Release
+make -C build/pico2 -j4
 ```
 
-This makes `build/rp2040/flasher/flasher.uf2`. For the Pico 2 replace `rp2040`
-with `rp2350` throughout.
+This makes `build/pico2/flasher/flasher.uf2` for the Pico 2. For the original Pico add
+`-DPICO_BOARD=pico`, and use a different build directory.
 
 ## Running without a board
 
@@ -265,7 +268,7 @@ connected to `VDIST` and charges again as soon as each trigger ends.
 | Cursors | Select pixel |
 | `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
 | `x` | Duration of each trigger, from 40 to 1000 ns |
-| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger: 12.5 MHz with 40 ns, and 9.6 MHz with 60 ns |
+| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger: 12.5 MHz with 40 ns, and 10 MHz with 60 ns |
 | `p` | Period, as an alternative to the frequency. Add `m`, `u` or `n` for ms, µs or ns, for example `10u`. It is rounded to a whole number of clock cycles, and the value shown is exact |
 | `n` | Number of pulses, after which it stops, or 0 to continue until stopped |
 | `E` | Start or stop |
@@ -321,7 +324,7 @@ not depend on slow changes in the LED or detector. A camera can find the hold ti
 the time between flashes, since all else is constant.
 
 The times are independent of those in the settings menu, and are exact to one clock
-cycle (8 ns on RP2040). Pulses are on GPIO 22, and are high for half of their period or
+cycle (6.67 ns). Pulses are on GPIO 22, and are high for half of their period or
 10 ms, whichever is shorter.
 
 * **Charging:** look at the capacitor of the pixel with a scope, triggered by GPIO 16
@@ -532,7 +535,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 
 ### Check on a bare Pico
 
-- [ ] Menus work over USB, with both RP2040 and RP2350 if both will be used
+- [ ] Menus work over USB, on a Pico 2
 - [ ] Settings are kept after Ctrl-w and a power cycle, including after events have
       been run, when core 1 is active. Save several times in a row, and check that
       USB stays connected
