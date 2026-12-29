@@ -56,8 +56,8 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_FREQUENCY)  = {"-/f/+   : Frequency, e.g. 200, 20k, 2M", 12, ""};
     menu_items.at(MIP_PERIOD)     = {"p       : Period, e.g. 500n, 10u, 2m", 10, ""};
     menu_items.at(MIP_NUM_PULSES) = {"n       : Number of pulses, 0 if continuous", 10, ""};
-    menu_items.at(MIP_DROP_DAC_ENABLE) = {"c       : Disconnect during trigger (test)", 4, ""};
-    menu_items.at(MIP_DELAY)      = {"l       : Delay line, 0 to 255 (test)", 3, ""};
+    menu_items.at(MIP_DROP_DAC_ENABLE) = {"c       : Disconnect VDIST during trigger", 4, ""};
+    menu_items.at(MIP_DELAY)      = {"l       : Delay line, 0 to 255", 3, ""};
     menu_items.at(MIP_RUN)        = {"E       : Start / stop pulses", 4, ""};
     menu_items.at(MIP_EXIT)       = {"q       : Stop pulses and exit menu", 0, ""};
     return menu_items;

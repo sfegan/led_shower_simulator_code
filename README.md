@@ -293,7 +293,7 @@ Things to know, all from a simple simulation that must be checked on the board:
 There are two experimental settings, to compare the shapes of the flashes on the
 prototype. They may be removed later.
 
-* **Disconnect during trigger** (`c`). By simulation this removes most of the tail of the
+* **Disconnect `VDIST` during trigger** (`c`). By simulation this removes most of the tail of the
   flash, and the faint light for as long as the trigger is on. The pixel must then charge
   from zero after each trigger, so for flashes to be full size **the period must be about
   0.4 µs or more** (2.5 MHz). Shorter periods are not refused.
