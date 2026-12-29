@@ -51,7 +51,7 @@ EventSequenceBuilder::EventSequenceBuilder(uint32_t clock_hz,
 
 uint32_t EventSequenceBuilder::cycles(uint32_t ns) const
 {
-    return (uint64_t(ns)*clock_hz_ + 999999999)/1000000000;
+    return ns_to_cycles(ns, clock_hz_);
 }
 
 void EventSequenceBuilder::reset(int main_dac, int delay)
@@ -97,22 +97,37 @@ void EventSequenceBuilder::write_dac(uint32_t pins, int value)
     main_dac_ = value;
 }
 
-void EventSequenceBuilder::program_delay(const PixelFlash& flash)
+static uint32_t* write_delay_program(uint32_t* next_word, const PixelFlash& flash,
+    uint32_t step_cycles)
 {
     // The address must only change while the clock and enable are low. The data is
     // stable around both edges of the clock.
     uint32_t address = address_pins(flash);
     uint32_t enabled = address | pin(SPI_COL_EN_PIN);
-    step(address, serial_step_);
-    step(enabled, serial_step_);
+    next_word = write_step(next_word, address, step_cycles);
+    next_word = write_step(next_word, enabled, step_cycles);
     for(int ibit=7; ibit>=0; --ibit) {
         uint32_t data = ((flash.delay >> ibit) & 1) ? pin(SPI_DOUT_PIN) : 0;
-        step(enabled | data, serial_step_);
-        step(enabled | data | pin(SPI_CLK_PIN), serial_step_);
-        step(enabled | data, serial_step_);
+        next_word = write_step(next_word, enabled | data, step_cycles);
+        next_word = write_step(next_word, enabled | data | pin(SPI_CLK_PIN), step_cycles);
+        next_word = write_step(next_word, enabled | data, step_cycles);
     }
-    step(enabled, serial_step_);
-    step(address, serial_step_);
+    next_word = write_step(next_word, enabled, step_cycles);
+    next_word = write_step(next_word, address, step_cycles);
+    return next_word;
+}
+
+uint32_t* write_delay_program(uint32_t* next_word, int row, int col, int delay,
+    uint32_t clock_hz)
+{
+    const PixelFlash flash = { uint8_t(row), uint8_t(col), 0, uint8_t(delay) };
+    return write_delay_program(next_word, flash, ns_to_cycles(SERIAL_STEP_NS, clock_hz));
+}
+
+void EventSequenceBuilder::program_delay(const PixelFlash& flash)
+{
+    next_word_ = write_delay_program(next_word_, flash, serial_step_);
+    elapsed_ += SERIAL_STEPS*serial_step_;
     delays_[16*flash.row + flash.col] = flash.delay;
 }
 

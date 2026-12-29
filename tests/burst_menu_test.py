@@ -76,6 +76,25 @@ for num in (1, 2, 200):
     ck('stopped at %d' % num, '%d / %d' % (num, num) in text and '\a' not in shown(t, '<'))
     t.key('>')
 
+# Experimental settings
+t.key('>')
+t.key('<')
+ck('disconnect during trigger', '>ON<' in shown(t, 'c'))
+ck('delay line', '200' in shown(t, 'l200\r', 0.1) and '256' not in shown(t, 'l256\r', 0.1).split('\a')[-1])
+t.pump(0.8)
+shown(t, 'n5\r', 0.1)
+n = len(log().split('\n'))
+fl = len(flashes())
+t.key('E', 1)
+lines = log().split('\n')[n-1:]
+ck('delay programmed, and correct number of flashes', any('Delay of A2 (cell 2) = 200' in x for x in lines)
+   and len(flashes()) - fl == 5)
+ck('no DC light when disconnected', not any('DC on' in x for x in lines))
+shown(t, 'c', 0.2)
+n = len(log().split('\n'))
+t.key('E', 1)
+ck('DC light when connected', any('DC on' in x for x in log().split('\n')[n-1:]))
+
 # Continuous
 shown(t, 'n0\r', 0.1)
 shown(t, 'f100\r', 0.1)

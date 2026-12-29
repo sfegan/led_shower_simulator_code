@@ -10,6 +10,12 @@
 
 constexpr uint32_t STEP_OVERHEAD = 4; // Clock cycles, see event_player.pio
 
+// Rounded up, so that the time is never shorter than requested
+inline uint32_t ns_to_cycles(uint32_t ns, uint32_t clock_hz)
+{
+    return (uint64_t(ns)*clock_hz + 999999999)/1000000000;
+}
+
 // Write a step at the given position, and return the position following it. Those
 // longer than 2^32 cycles (about 30s) are split into several.
 inline uint32_t* write_step(uint32_t* next_word, uint32_t pins, uint64_t cycles)

@@ -10,6 +10,10 @@ struct BurstSettings {
     int intensity = 154;            // MAIN DAC, 6V with maximum SCALE
     float trigger_time_ns = 60;
     int num_pulses = 0;             // Zero to continue until stopped
+
+    // Experimental, to compare the shapes of flashes. May be removed.
+    bool drop_dac_enable = false;   // Disconnect the pixel while the trigger is on
+    int delay = 0;                  // Of trigger to pixel, 0 to 255 steps of 0.25ns
 };
 
 // Trigger a pixel periodically while leaving it connected to VDIST, so that it charges
@@ -32,12 +36,15 @@ private:
     double frequency_ = 1000;
 
     // In clock cycles
+    uint32_t clock_hz_ = 0;
     uint32_t trigger_ = 0;
     uint32_t recharge_ = 0;
     uint32_t connect_ = 0;
     uint32_t disconnect_ = 0;
+    uint32_t delay_settle_ = 0;
 
     uint32_t connected_pins_ = 0;
+    uint32_t trigger_pins_ = 0;
     bool connected_ = false;
     uint32_t num_left_ = 0;
 

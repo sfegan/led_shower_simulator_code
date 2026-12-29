@@ -40,6 +40,8 @@ private:
         MIP_FREQUENCY,
         MIP_PERIOD,
         MIP_NUM_PULSES,
+        MIP_DROP_DAC_ENABLE,
+        MIP_DELAY,
         MIP_RUN,
         MIP_EXIT,
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST

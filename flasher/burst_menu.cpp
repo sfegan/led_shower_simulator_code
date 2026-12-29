@@ -56,6 +56,8 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_FREQUENCY)  = {"-/f/+   : Frequency, e.g. 200, 20k, 2M", 12, ""};
     menu_items.at(MIP_PERIOD)     = {"p       : Period, e.g. 500n, 10u, 2m", 10, ""};
     menu_items.at(MIP_NUM_PULSES) = {"n       : Number of pulses, 0 if continuous", 10, ""};
+    menu_items.at(MIP_DROP_DAC_ENABLE) = {"c       : Disconnect during trigger (test)", 4, ""};
+    menu_items.at(MIP_DELAY)      = {"l       : Delay line, 0 to 255 (test)", 3, ""};
     menu_items.at(MIP_RUN)        = {"E       : Start / stop pulses", 4, ""};
     menu_items.at(MIP_EXIT)       = {"q       : Stop pulses and exit menu", 0, ""};
     return menu_items;
@@ -94,6 +96,8 @@ void BurstMenu::set_setting_values(bool draw)
     menu_items_[MIP_FREQUENCY].set_value(frequency());
     menu_items_[MIP_NUM_PULSES].set_value(settings_.num_pulses > 0 ?
         std::to_string(settings_.num_pulses) : "continuous");
+    menu_items_[MIP_DROP_DAC_ENABLE].set_onoff(settings_.drop_dac_enable);
+    menu_items_[MIP_DELAY].set_value(std::to_string(settings_.delay));
     if(draw) {
         for(int item = MIP_MAX_RATE; item < MIP_RUN; ++item) {
             if(item != MIP_EMPTY_LINE) {
@@ -168,6 +172,14 @@ EventMenu::KeyResult BurstMenu::process_setting_key(int key, int key_count)
             }
         }
         return KEY_ACCEPTED;
+    case 'c':
+    case 'C':
+        settings_.drop_dac_enable = not settings_.drop_dac_enable;
+        return KEY_ACCEPTED;
+    case 'l':
+    case 'L':
+        InplaceInputMenu::input_value_in_range(settings_.delay, 0, 255, this, MIP_DELAY, 3);
+        return KEY_ACCEPTED;
     case 'd':
     case 'D':
         return KEY_REFUSED; // Always periodic
@@ -182,13 +194,15 @@ std::vector<int32_t> BurstMenu::get_saved_state()
     const double whole = std::floor(double(frequency_));
     return { settings_.intensity, scale_, trim_,
         int32_t(std::lround(settings_.trigger_time_ns)), settings_.num_pulses,
-        int32_t(whole), int32_t(std::lround((frequency_ - whole)*1000)) };
+        int32_t(whole), int32_t(std::lround((frequency_ - whole)*1000)),
+        settings_.drop_dac_enable, settings_.delay };
 }
 
 bool BurstMenu::set_saved_state(const std::vector<int32_t>& state)
 {
-    if(state.size() != 7 or state[3] < MIN_TRIGGER_TIME or state[3] > MAX_TRIGGER_TIME
-            or state[4] < 0 or state[4] > MAX_PULSES or state[5] < 0 or state[6] < 0) {
+    if(state.size() != 9 or state[3] < MIN_TRIGGER_TIME or state[3] > MAX_TRIGGER_TIME
+            or state[4] < 0 or state[4] > MAX_PULSES or state[5] < 0 or state[6] < 0
+            or state[8] < 0 or state[8] > 255) {
         return false;
     }
     for(int i=0; i<3; ++i) {
@@ -202,6 +216,8 @@ bool BurstMenu::set_saved_state(const std::vector<int32_t>& state)
     settings_.trigger_time_ns = state[3];
     settings_.num_pulses = state[4];
     frequency_ = state[5] + state[6]*0.001;
+    settings_.drop_dac_enable = state[7] != 0;
+    settings_.delay = state[8];
     apply_limits();
     set_setting_values(false);
     return true;
@@ -209,7 +225,7 @@ bool BurstMenu::set_saved_state(const std::vector<int32_t>& state)
 
 int32_t BurstMenu::get_version()
 {
-    return 0;
+    return 1; // 1: added disconnection during trigger, and delay line
 }
 
 int32_t BurstMenu::get_supplier_id()

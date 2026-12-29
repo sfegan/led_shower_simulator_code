@@ -16,6 +16,12 @@ struct EventCost {
     unsigned num_delays = 0;     // Number of delay lines to be programmed
 };
 
+// Write the steps that program the delay line of one pixel, returning the position after
+// them. All lines other than the address are low at the end. The delay line then needs
+// time to settle, see EventTimings::delay_settle.
+uint32_t* write_delay_program(uint32_t* next_word, int row, int col, int delay,
+    uint32_t clock_hz);
+
 // Convert events into sequences of steps to be played by the PIO
 //
 // The sequence for an event starts when the trigger of the previous one has ended:

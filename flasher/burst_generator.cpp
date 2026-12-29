@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "board.hpp"
 #include "build_date.hpp"
+#include "event_sequence.hpp"
 #include "flasher.hpp"
 #include "burst_generator.hpp"
 
@@ -40,12 +42,16 @@ void BurstGenerator::configure(const BurstSettings& settings, double frequency)
 
 void BurstGenerator::start(uint32_t clock_hz)
 {
+    clock_hz_ = clock_hz;
     trigger_ = cycles(settings_.trigger_time_ns*1e-9, clock_hz);
     recharge_ = std::max(period(frequency_, clock_hz), min_period(settings_, clock_hz)) - trigger_;
     connect_ = cycles(CONNECT_TIME, clock_hz);
     disconnect_ = cycles(DISCONNECT_TIME, clock_hz);
+    delay_settle_ = ns_to_cycles(board::event_timings().delay_settle, clock_hz);
     connected_pins_ = (uint32_t(settings_.row) << ROW_A_BASE_PIN)
         | (uint32_t(settings_.col) << COL_A_BASE_PIN) | (1U << DAC_EN_PIN);
+    trigger_pins_ = (settings_.drop_dac_enable ? connected_pins_ & ~(1U << DAC_EN_PIN)
+        : connected_pins_) | (1U << TRIG_PIN);
     connected_ = false;
     num_left_ = settings_.num_pulses;
     ready_buffers_.clear();
@@ -66,6 +72,10 @@ size_t BurstGenerator::fill(uint32_t* buffer, size_t max_words, uint64_t max_dur
 
     uint32_t* next_word = buffer;
     if(not connected_) {
+        // The delay line must have settled before the first trigger
+        next_word = write_delay_program(next_word, settings_.row, settings_.col,
+            settings_.delay, clock_hz_);
+        next_word = write_step(next_word, connected_pins_ & ~CONNECT, delay_settle_);
         next_word = write_step(next_word, connected_pins_ & ~CONNECT, connect_);
         next_word = write_step(next_word, connected_pins_, connect_);
         connected_ = true;
@@ -97,7 +107,7 @@ size_t BurstGenerator::fill(uint32_t* buffer, size_t max_words, uint64_t max_dur
     }
 
     for(uint32_t i=0; i<n; ++i) {
-        *next_word++ = connected_pins_ | TRIGGER;
+        *next_word++ = trigger_pins_;
         *next_word++ = trigger_ - STEP_OVERHEAD;
         *next_word++ = connected_pins_;
         *next_word++ = recharge_ - STEP_OVERHEAD;
