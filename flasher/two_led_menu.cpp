@@ -276,7 +276,7 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
             // Typed in place of the intensity of this LED
             const int offset = iled_ == 0 ? 0 : led_intensity_name(0).size() + 3;
             InplaceInputMenu::input_value_in_range(led().intensity, 0, max_main_dac(),
-                this, MIP_INTENSITY, 3, offset);
+                this, MIP_INTENSITY, 3, offset, /* clear_value= */ false);
         }
         return KEY_ACCEPTED;
     case 'a':

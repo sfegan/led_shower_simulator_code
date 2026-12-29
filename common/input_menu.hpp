@@ -4,8 +4,10 @@
 
 #include "menu.hpp"
 
-// VI_SUFFIXED is a positive number that can be followed by k or M, e.g. 2.5M
-enum ValidInput { VI_STRING, VI_FLOAT, VI_POSITIVE_FLOAT, VI_INTEGER, VI_NATURAL, VI_SUFFIXED };
+// The last two are positive numbers that can be followed by a suffix: k or M for a
+// frequency, e.g. 2.5M, and m, u or n for a time, e.g. 10u
+enum ValidInput { VI_STRING, VI_FLOAT, VI_POSITIVE_FLOAT, VI_INTEGER, VI_NATURAL,
+    VI_FREQUENCY, VI_TIME };
  
 class InplaceInputMenu: public Menu {
 public:
@@ -24,24 +26,25 @@ public:
     void set_value(const std::string& value);
     void cancelled();
 
-    // The value is typed in place of that of item iitem, starting col_offset
-    // characters into it
+    // The value is typed in place of that of item iitem. If it is only part of what is
+    // shown then it can start col_offset characters into it, and with clear_value false
+    // the rest stays visible.
     static bool input_value_in_range(int& value, int value_min, int value_max,
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size = 0,
-        int col_offset = 0);
+        int col_offset = 0, bool clear_value = true);
     static bool input_value_in_range(float& value, float value_min, float value_max,
-        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
-        int col_offset = 0);
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
 
-    // As above, but k or M can be added to multiply by a thousand or a million
-    static bool input_suffixed_value_in_range(float& value, float value_min, float value_max,
-        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
-        int col_offset = 0);
+    // As above, for a frequency in Hz or time in seconds, to which a suffix can be added
+    static bool input_frequency_in_range(float& value, float value_min, float value_max,
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
+    static bool input_time_in_range(float& value, float value_min, float value_max,
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
 
     // Convert string to number, returning false if it isn't one, e.g. "-" or "."
     static bool parse_value(const std::string& s, int& value);
     static bool parse_value(const std::string& s, float& value);
-    static bool parse_suffixed_value(const std::string& s, float& value);
+    static bool parse_suffixed_value(const std::string& s, float& value); // Any suffix
         
 private:
     void draw_value();

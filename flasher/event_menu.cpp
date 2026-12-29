@@ -13,8 +13,6 @@
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
-
-    constexpr float MIN_FREQUENCY = 0.1f; // Hz
 }
 
 EventMenu::EventMenu(const std::vector<MenuItem>& menu_items, const std::string& title,
@@ -200,7 +198,7 @@ bool EventMenu::process_key_press(int key, int key_count, int& return_code,
             break;
         case 'f':
         case 'F':
-            InplaceInputMenu::input_suffixed_value_in_range(frequency_, MIN_FREQUENCY,
+            InplaceInputMenu::input_frequency_in_range(frequency_, MIN_FREQUENCY,
                 float(max_rate()), this, common_items_.frequency, 10);
             break;
         default:

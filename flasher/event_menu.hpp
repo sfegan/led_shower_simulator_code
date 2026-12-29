@@ -52,6 +52,8 @@ protected:
     static std::string format_value(const char* format, double value);
     static std::string format_rate(double rate);
 
+    static constexpr float MIN_FREQUENCY = 0.1f; // Hz
+
     // Settings
     int scale_ = 255;
     int trim_ = 0;

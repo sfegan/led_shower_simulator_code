@@ -265,7 +265,8 @@ connected to `VDIST` and charges again as soon as each trigger ends.
 | Cursors | Select pixel |
 | `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
 | `x` | Duration of each trigger, from 40 to 1000 ns |
-| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger: 12.5 MHz with 40 ns, and 9.6 MHz with 60 ns. The time between pulses, which is a whole number of clock cycles, is also shown |
+| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger: 12.5 MHz with 40 ns, and 9.6 MHz with 60 ns |
+| `p` | Period, as an alternative to the frequency. Add `m`, `u` or `n` for ms, µs or ns, for example `10u`. It is rounded to a whole number of clock cycles, and the value shown is exact |
 | `n` | Number of pulses, after which it stops, or 0 to continue until stopped |
 | `E` | Start or stop |
 

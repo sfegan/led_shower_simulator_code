@@ -1,3 +1,4 @@
+#include <cmath>
 #include "fake.hpp"
 #include "main_menu.hpp"
 #include "input_menu.hpp"
@@ -17,6 +18,9 @@ struct S:SavedStateSupplierConsumer{std::vector<int32_t> v;std::vector<int32_t> 
 int main(){
  for(auto s:{"0","5","-5","10","-10","100","105","-105"})CHECK(entry(VI_INTEGER,s)==s);
  CHECK(entry(VI_INTEGER,"05")=="0"); CHECK(entry(VI_INTEGER,"-0")=="-");
+ for(auto s:{"5","2M","2.5k","0.5M",".5M","200k","10"})CHECK(entry(VI_FREQUENCY,s)==s); CHECK(entry(VI_FREQUENCY,"kM2k3Mm")=="2k"); CHECK(entry(VI_FREQUENCY,".k5m")==".5"); CHECK(entry(VI_FREQUENCY,"00.1")=="0.1");
+ for(auto s:{"5","10u","10m","500n","0.5m"})CHECK(entry(VI_TIME,s)==s); CHECK(entry(VI_TIME,"mk1kM0u5n")=="10u");
+ {float x=0;for(auto p:{std::make_pair("2.5M",2.5e6f),std::make_pair("200k",2e5f),std::make_pair("7",7.f),std::make_pair("10m",1e-2f),std::make_pair("10u",1e-5f),std::make_pair("500n",5e-7f)})CHECK(InplaceInputMenu::parse_suffixed_value(p.first,x)&&std::fabs(x/p.second-1)<1e-6);CHECK(!InplaceInputMenu::parse_suffixed_value("k",x)&&!InplaceInputMenu::parse_suffixed_value("",x)&&!InplaceInputMenu::parse_suffixed_value(".m",x));}
  float f=1;int i=1; CHECK(!InplaceInputMenu::parse_value(".",f)); CHECK(!InplaceInputMenu::parse_value("-",i)); CHECK(!InplaceInputMenu::parse_value("99999999999",i)); CHECK(InplaceInputMenu::parse_value("2.5",f)&&f==2.5f);
  { MainMenu m; CHECK(!m.load_state()); 
    type("drs200\ro17\ru.\ru2.5\rh10\rd1.2\r"); type("Qq"); gpio|=1<<16|1<<17; type("\x17"); type(" "); type("drE"); type(" "); 

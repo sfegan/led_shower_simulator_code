@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 #include "board.hpp"
 #include "build_date.hpp"
@@ -14,6 +15,21 @@ namespace {
     constexpr float MIN_TRIGGER_TIME = 40;   // ns, required by DS1124
     constexpr float MAX_TRIGGER_TIME = 1000;
     constexpr int MAX_PULSES = 999999999;
+
+    std::string format_time(double seconds)
+    {
+        char buffer[20];
+        if(seconds < 1e-6) {
+            snprintf(buffer, sizeof(buffer), "%.1f ns", seconds*1e9);
+        } else if(seconds < 1e-3) {
+            snprintf(buffer, sizeof(buffer), "%.3f us", seconds*1e6);
+        } else if(seconds < 1) {
+            snprintf(buffer, sizeof(buffer), "%.3f ms", seconds*1e3);
+        } else {
+            snprintf(buffer, sizeof(buffer), "%.3f s", seconds);
+        }
+        return buffer;
+    }
 }
 
 BurstMenu::BurstMenu():
@@ -30,7 +46,6 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_EVENTS)     = {"Number of pulses", 21, ""};
     menu_items.at(MIP_GAPS)       = {"Gaps, when pulses were not ready in time", 10, ""};
     menu_items.at(MIP_MAX_RATE)   = {"Maximum frequency", 11, ""};
-    menu_items.at(MIP_PERIOD)     = {"Time between pulses (us)", 13, ""};
     menu_items.at(MIP_VDIST)      = {"VDIST calculated from DACs (V)", 6, ""};
 
     menu_items.at(MIP_ROWCOL)     = {"Cursors : Change column & row", 3, ""};
@@ -39,6 +54,7 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_TRIM)       = {"t       : TRIM DAC (VTRIM)", 3, ""};
     menu_items.at(MIP_TRIGGER)    = {"x       : Duration of trigger (ns)", 6, ""};
     menu_items.at(MIP_FREQUENCY)  = {"-/f/+   : Frequency, e.g. 200, 20k, 2M", 12, ""};
+    menu_items.at(MIP_PERIOD)     = {"p       : Period, e.g. 500n, 10u, 2m", 10, ""};
     menu_items.at(MIP_NUM_PULSES) = {"n       : Number of pulses, 0 if continuous", 10, ""};
     menu_items.at(MIP_RUN)        = {"E       : Start / stop pulses", 4, ""};
     menu_items.at(MIP_EXIT)       = {"q       : Stop pulses and exit menu", 0, ""};
@@ -68,7 +84,7 @@ void BurstMenu::set_setting_values(bool draw)
     const uint32_t clock_hz = EventPlayer::clock_hz();
     const double period = double(BurstGenerator::period(frequency_, clock_hz))/clock_hz;
     menu_items_[MIP_MAX_RATE].set_value(format_rate(max_rate()));
-    menu_items_[MIP_PERIOD].set_value(format_value("%.3f", period*1e6));
+    menu_items_[MIP_PERIOD].set_value(format_time(period));
     menu_items_[MIP_VDIST].set_value(vdist(settings_.intensity));
     menu_items_[MIP_ROWCOL].set_value(pixel_name(settings_.row, settings_.col));
     menu_items_[MIP_INTENSITY].set_value(std::to_string(settings_.intensity));
@@ -138,6 +154,19 @@ EventMenu::KeyResult BurstMenu::process_setting_key(int key, int key_count)
     case 'N':
         InplaceInputMenu::input_value_in_range(settings_.num_pulses, 0, MAX_PULSES,
             this, MIP_NUM_PULSES, 9);
+        return KEY_ACCEPTED;
+    case 'p':
+    case 'P':
+        {
+            // The frequency is what is kept, and the period shown is calculated from it
+            const uint32_t clock_hz = EventPlayer::clock_hz();
+            const double min_period = double(min_interval(clock_hz))/clock_hz;
+            float period = 1/frequency_;
+            if(InplaceInputMenu::input_time_in_range(period, 0.9999*min_period,
+                    1/MIN_FREQUENCY, this, MIP_PERIOD, 10)) {
+                frequency_ = 1/period;
+            }
+        }
         return KEY_ACCEPTED;
     case 'd':
     case 'D':

@@ -27,14 +27,33 @@ namespace {
 
     bool parse_input(const std::string& s, float& value, ValidInput valid_input)
     {
-        return valid_input == VI_SUFFIXED ? InplaceInputMenu::parse_suffixed_value(s, value)
-            : InplaceInputMenu::parse_value(s, value);
+        return (valid_input == VI_FREQUENCY or valid_input == VI_TIME) ?
+            InplaceInputMenu::parse_suffixed_value(s, value) :
+            InplaceInputMenu::parse_value(s, value);
     }
+
+    // Hides the value of a menu item for as long as this object exists
+    class ValueHider {
+    public:
+        ValueHider(SimpleItemValueMenu* menu, int iitem, bool hide):
+            item_(menu->menu_item(iitem)), saved_item_(item_)
+        {
+            if(hide) {
+                item_.set_value("");
+                menu->draw_item_value(iitem);
+            }
+        }
+        ~ValueHider() { item_ = saved_item_; }
+    private:
+        SimpleItemValueMenu::MenuItem& item_;
+        SimpleItemValueMenu::MenuItem saved_item_;
+    };
 
     template<typename T> bool do_input_value_in_range(T& value, T value_min, T value_max,
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
-        ValidInput valid_input, int col_offset)
+        ValidInput valid_input, int col_offset = 0, bool clear_value = true)
     {
+        ValueHider hider(base_menu, iitem, clear_value);
         SimpleItemValueRowAndColumnGetter rc_getter(base_menu, iitem, col_offset);
         InplaceInputMenu input(rc_getter, max_value_size, valid_input, true, base_menu);
         if(input.event_loop()==1 and input.get_value().size()!=0) {
@@ -170,11 +189,17 @@ bool InplaceInputMenu::is_valid(int key)
             }
         }
         return false;
-    case VI_SUFFIXED:
-        if(value_.size()!=0 and (value_.back()=='k' or value_.back()=='M'))return false;
-        if(key=='k' or key=='M')return value_.size()!=0 and value_!=".";
-        if(key=='.')return value_.find('.') == std::string::npos;
-        return isdigit(key) and value_!="0";
+    case VI_FREQUENCY:
+    case VI_TIME:
+        {
+            const std::string suffixes = (valid_input_ == VI_FREQUENCY) ? "kM" : "mun";
+            const bool is_suffix = suffixes.find(char(key)) != std::string::npos;
+            if(value_.size()==0)return key=='.' or isdigit(key);
+            if(suffixes.find(value_.back()) != std::string::npos)return false; // Complete
+            if(is_suffix)return value_!=".";
+            if(key=='.')return value_.find('.') == std::string::npos;
+            return isdigit(key) and value_!="0";
+        }
     case VI_INTEGER:
         if(value_.size()==0)return key=='-' or isdigit(key);
         else if(value_.size()==1)return isdigit(key) and value_[0]!='0' and (value_[0]!='-' or key!='0');
@@ -257,7 +282,8 @@ void InplaceInputMenu::cancelled()
 }
 
 bool InplaceInputMenu::input_value_in_range(int& value, int value_min, int value_max,
-    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size, int col_offset)
+    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size, int col_offset,
+    bool clear_value)
 {
     ValidInput vi = value_min<0 ? VI_INTEGER : VI_NATURAL;
     if(max_value_size == 0) {
@@ -274,31 +300,45 @@ bool InplaceInputMenu::input_value_in_range(int& value, int value_min, int value
         max_value_size = std::max(value_min_size, value_max_size);
     }
     return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
-        max_value_size, vi, col_offset);
+        max_value_size, vi, col_offset, clear_value);
 }
 
 bool InplaceInputMenu::input_value_in_range(float& value, float value_min, float value_max,
-    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size, int col_offset)
+    SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size)
 {
     return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
-        max_value_size, value_min<0 ? VI_FLOAT : VI_POSITIVE_FLOAT, col_offset);
+        max_value_size, value_min<0 ? VI_FLOAT : VI_POSITIVE_FLOAT);
 }
 
-bool InplaceInputMenu::input_suffixed_value_in_range(float& value, float value_min,
-    float value_max, SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
-    int col_offset)
+bool InplaceInputMenu::input_frequency_in_range(float& value, float value_min,
+    float value_max, SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size)
 {
     return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
-        max_value_size, VI_SUFFIXED, col_offset);
+        max_value_size, VI_FREQUENCY);
+}
+
+bool InplaceInputMenu::input_time_in_range(float& value, float value_min,
+    float value_max, SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size)
+{
+    return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
+        max_value_size, VI_TIME);
 }
 
 bool InplaceInputMenu::parse_suffixed_value(const std::string& s, float& value)
 {
-    float multiplier = 1;
+    double multiplier = 1;
     std::string number = s;
-    if(not s.empty() and (s.back() == 'k' or s.back() == 'M')) {
-        multiplier = s.back() == 'k' ? 1e3f : 1e6f;
-        number.pop_back();
+    if(not s.empty()) {
+        switch(s.back()) {
+        case 'M': multiplier = 1e6;  break;
+        case 'k': multiplier = 1e3;  break;
+        case 'm': multiplier = 1e-3; break;
+        case 'u': multiplier = 1e-6; break;
+        case 'n': multiplier = 1e-9; break;
+        }
+        if(multiplier != 1) {
+            number.pop_back();
+        }
     }
     float x;
     if(not parse_value(number, x)) {
