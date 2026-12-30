@@ -271,8 +271,8 @@ connected to `VDIST` and charges again as soon as each trigger ends.
 | `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger: 12.5 MHz with 40 ns, and 10 MHz with 60 ns |
 | `p` | Period, as an alternative to the frequency. Add `m`, `u` or `n` for ms, µs or ns, for example `10u`. It is rounded to a whole number of clock cycles, and the value shown is exact |
 | `n` | Number of pulses, after which it stops, or 0 to continue until stopped |
-| `c` | Experimental: disconnect the pixel from `VDIST` while the trigger is on |
-| `l` | Experimental: value of the delay line of the pixel, 0 to 255 in steps of 0.25 ns |
+| `V` | Experimental: disconnect the pixel from `VDIST` while the trigger is on |
+| `D` | Experimental: value of the delay line of the pixel, 0 to 255 in steps of 0.25 ns |
 | `E` | Start or stop |
 
 Things to know, all from a simple simulation that must be checked on the board:
@@ -293,11 +293,11 @@ Things to know, all from a simple simulation that must be checked on the board:
 There are two experimental settings, to compare the shapes of the flashes on the
 prototype. They may be removed later.
 
-* **Disconnect `VDIST` during trigger** (`c`). By simulation this removes most of the tail of the
+* **Disconnect `VDIST` during trigger** (`V`). By simulation this removes most of the tail of the
   flash, and the faint light for as long as the trigger is on. The pixel must then charge
   from zero after each trigger, so for flashes to be full size **the period must be about
   0.4 µs or more** (2.5 MHz). Shorter periods are not refused.
-* **Delay line** (`l`). The drivers take some 30 to 70 ns to turn off. A large delay, of up
+* **Delay line** (`D`). The drivers take some 30 to 70 ns to turn off. A large delay, of up
   to about 64 ns, makes the pixel flash after this, when it is isolated as in the other
   modes. It has an effect only together with the setting above. It is programmed once, before
   the first pulse.

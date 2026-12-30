@@ -56,8 +56,8 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_FREQUENCY)  = {"-/f/+   : Frequency, e.g. 200, 20k, 2M", 12, ""};
     menu_items.at(MIP_PERIOD)     = {"p       : Period, e.g. 500n, 10u, 2m", 10, ""};
     menu_items.at(MIP_NUM_PULSES) = {"n       : Number of pulses, 0 if continuous", 10, ""};
-    menu_items.at(MIP_DROP_DAC_ENABLE) = {"c       : Disconnect VDIST during trigger", 4, ""};
-    menu_items.at(MIP_DELAY)      = {"l       : Delay line, 0 to 255", 3, ""};
+    menu_items.at(MIP_DROP_DAC_ENABLE) = {"V       : Disconnect VDIST during trigger", 4, ""};
+    menu_items.at(MIP_DELAY)      = {"D       : Delay line, 0 to 255", 3, ""};
     menu_items.at(MIP_RUN)        = {"E       : Start / stop pulses", 4, ""};
     menu_items.at(MIP_EXIT)       = {"q       : Stop pulses and exit menu", 0, ""};
     return menu_items;
@@ -172,17 +172,14 @@ EventMenu::KeyResult BurstMenu::process_setting_key(int key, int key_count)
             }
         }
         return KEY_ACCEPTED;
-    case 'c':
-    case 'C':
+    case 'V':
         settings_.drop_dac_enable = not settings_.drop_dac_enable;
         return KEY_ACCEPTED;
-    case 'l':
-    case 'L':
+    case 'D':
         InplaceInputMenu::input_value_in_range(settings_.delay, 0, 255, this, MIP_DELAY, 3);
         return KEY_ACCEPTED;
     case 'd':
-    case 'D':
-        return KEY_REFUSED; // Always periodic
+        return KEY_REFUSED; // Always periodic, unlike other modes
     default:
         return KEY_UNKNOWN;
     }
