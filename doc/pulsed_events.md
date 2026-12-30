@@ -267,17 +267,133 @@ sequenceDiagram
 * Core 1 stays in its loop once it has been started. When settings are saved to flash core 0 must
   pause it, as neither core can run from flash at that time.
 
+## The menus
+
+Each mode has a menu, which owns both the settings and the generator that uses them. All but the
+charge and hold test are derived from `EventMenu`, which does what is common to them:
+
+```mermaid
+classDiagram
+    class SimpleItemValueMenu {
+        draws the items and values
+        event_loop()
+    }
+    class SavedStateSupplierConsumer {
+        <<interface>>
+        get_saved_state()
+        set_saved_state(state)
+    }
+    class EventMenu {
+        <<abstract>>
+        SCALE, TRIM, frequency, Poisson
+        start and stop
+        numbers of events
+    }
+    SimpleItemValueMenu <|-- EventMenu
+    SavedStateSupplierConsumer <|-- EventMenu
+    EventMenu <|-- SingleLEDMenu
+    EventMenu <|-- TwoLEDMenu
+    EventMenu <|-- MuonMenu
+    EventMenu <|-- BurstMenu
+    SingleLEDMenu *-- SingleLEDGenerator
+    TwoLEDMenu *-- TwoLEDGenerator
+    MuonMenu *-- MuonGenerator
+    BurstMenu *-- BurstGenerator
+```
+
+`EventMenu` handles the keys, timer and display in a fixed way, and calls these functions of the
+derived class where the modes differ:
+
+| Function | Called | To do |
+|---|---|---|
+| `process_setting_key()` | For each key while stopped | Change a setting. Returns `KEY_ACCEPTED`, `KEY_REFUSED` (beeps), or `KEY_UNKNOWN` to let `EventMenu` try the common keys: `s`, `t`, `d`, `f`, `+` and `-` |
+| `limit_settings()` | After any change | Keep the intensities within the maximum voltage, and pixels on the board |
+| `min_interval()` | After any change, and on starting | Give the shortest time between events that the board allows, in clock cycles. The maximum frequency comes from this |
+| `set_setting_values()`, `set_progress_values()` | After any change, and twice a second while running | Set the text of the menu items |
+| `set_first_pixel()` | On opening the menu | Take the pixel that is selected on the board, so that it is the same in all menus |
+| `reason_not_to_start()` | On starting | Give a message if the settings are not possible, or `nullptr` |
+| `start_dispatcher()` | On starting | **Configure the generator and start it** |
+| `num_events_to_do()` | 100 times a second | Give the number after which to stop, or zero to continue |
+
+### Launching the generator
+
+This is what happens when `E` is pressed:
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant E as EventMenu
+    participant S as SingleLEDMenu
+    participant G as SingleLEDGenerator
+    participant D as EventDispatcher
+    U->>E: E
+    E->>S: reason_not_to_start()
+    S-->>E: nullptr, so it is possible
+    E->>S: min_interval(clock)
+    S-->>E: clock cycles
+    E->>S: start_dispatcher(clock, min_interval, seed)
+    S->>G: configure(settings, seed)
+    Note over G: Copies the settings, and<br/>fills tables of random numbers
+    S->>G: intervals().configure(Poisson, frequency, ...)
+    S->>D: start(generator, SCALE, TRIM)
+    Note over D: Continues on core 1
+    loop twice a second
+        E->>D: num_events(), num_gaps()
+    end
+    U->>E: E again, or leaves the menu
+    E->>D: stop()
+    Note over E: Shows the exact numbers, and<br/>selects the same pixel as before
+```
+
+The last step of starting is the only place where the type of generator matters. For single LED
+events all of it is:
+
+```cpp
+void SingleLEDMenu::start_dispatcher(uint32_t clock_hz, uint64_t min_interval, uint32_t seed)
+{
+    generator_.configure(settings_, seed);
+    generator_.intervals().configure(poisson_, frequency_, clock_hz, min_interval);
+    EventDispatcher::instance().start(&generator_, scale_, trim_);
+}
+```
+
+* There are two versions of `EventDispatcher::start()`. The compiler chooses the one for an
+  `EventGenerator`, as here, or for a `SequenceGenerator`, as in `BurstMenu`.
+* The seed is a true random number from the hardware, so each run is different.
+* While running all keys that change settings are refused. This, with the generator having its own
+  copy of the settings, is what makes it safe for core 1 to use it without locks.
+* Events stop when the menu is left for any reason, including a reboot, since `EventMenu` stops them
+  in `event_loop_finishing()`. They continue if the terminal is disconnected.
+
+### Where the menus are
+
+All menus are members of `MainMenu`, so they exist all the time and remember their settings. Its
+constructor puts each in a `SubMenu`, with the key that opens it, and registers it to have its
+settings saved:
+
+```cpp
+pulsed_menu_("Pulsed mode", {
+    {'1', "Single LED events", &single_led_menu_},
+    ...
+add_saved_state_supplier(&single_led_menu_);
+```
+
+`MuonMenu` has two rates in place of the common frequency, so it refuses the keys for that and does
+not use it. `ChargeTestMenu` has little in common with the others, so is derived directly from
+`SimpleItemValueMenu`, but it starts its generator in the same way.
+
 ## Adding a new type of event
 
 1. Write a class derived from `EventGenerator`, with a structure for its settings. `generate()` is
    called for every event, so do any slow calculations beforehand. See `muon_generator.*`.
 2. Use `IntervalGenerator` for periodic or Poisson intervals, and `ByteDistribution` for random
    intensities with any distribution.
-3. Write a menu derived from `EventMenu`. In `min_interval()` give the cost of the most complicated
-   event, so that the intervals requested are possible.
+3. Write a menu derived from `EventMenu`, as described [above](#the-menus). In `min_interval()` give
+   the cost of the most complicated event, so that the intervals requested are possible.
 4. Check that the largest event fits: `EventSequenceBuilder::max_words()` must be no more than
    `EventPlayer::BUFFER_WORDS`. At present this allows 58 pixels.
-5. Add it to `MainMenu` and to `flasher/CMakeLists.txt`.
+5. Add the menu to `MainMenu`: as a member, in the list of `pulsed_menu_`, and with
+   `add_saved_state_supplier()`. Add the new files to `flasher/CMakeLists.txt`.
 
 ## How it is tested
 
