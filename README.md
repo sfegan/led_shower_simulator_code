@@ -559,19 +559,15 @@ Installing new firmware does not normally erase them.
 | `flasher/event_player.*` | Plays sequences with the PIO and DMA |
 | `flasher/event_dispatcher.*` | Runs the above on core 1 |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
-| `doc/` | Drawing of muons, and script that makes it |
+| `doc/` | Description of how pulsed events work. Drawing of muons, and script that makes it |
 | `tests/` | Tests that run on a computer |
 | `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/save_popup.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
 | `common/saved_state.*` | Storage of settings in flash |
 | `common/build_date.*` | Finds the most recent build date of all the files, shown in the main menu |
 
-Events are generated on core 1, ahead of time, and converted to a list of steps:
-the state of all the pins, and the number of clock cycles to hold it for. The PIO
-plays these, fed by DMA, so the timing does not depend on either CPU. DACs and
-delay lines are set as soon as the previous event is over, but pixels are only
-charged just before the trigger, so that they do not leak. To add a new type of
-event derive a generator from `EventGenerator` and a menu from `EventMenu`, as in
-`single_led_generator.*` and `single_led_menu.*`.
+Events are generated on core 1, ahead of time, and played by the PIO, fed by DMA, so that the
+timing does not depend on either CPU. [How pulsed events work](doc/pulsed_events.md) describes
+this in detail, and how to add a new type of event.
 
 Guidelines:
 

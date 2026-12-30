@@ -1,0 +1,292 @@
+# How pulsed events work
+
+This describes the code behind the pulsed modes: how an event goes from an idea, "flash
+these pixels, 137 µs after the last trigger", to exact signals on the pins of the board.
+It covers single and two LED events, cosmic rays and muons, burst pulse mode, and the
+charge and hold test. The DC modes do not use any of this.
+
+## In short
+
+* **Core 0** runs the menus. It only starts and stops things, and shows the counts.
+* **Core 1** decides what the events are, ahead of time, and writes them to memory as a list
+  of steps: "set the pins like this, and hold them for N clock cycles".
+* **DMA** copies the steps from memory to the PIO, without using either core.
+* The **PIO** plays the steps. It sets the pins, counts N cycles, and takes the next step.
+
+The cores only have to be fast enough on average. The timing of the signals comes from the
+PIO alone, and is exact to one clock cycle (6.67 ns on the Pico 2).
+
+```mermaid
+flowchart LR
+    subgraph C0["Core 0"]
+        MENU["Menu<br/>settings, start and stop, counts"]
+    end
+    subgraph C1["Core 1: EventDispatcher::run()"]
+        EG["EventGenerator<br/>which pixels, how bright, when"]
+        SG["SequenceGenerator<br/>steps: pins and cycles"]
+        EP["EventPlayer<br/>manages buffers and DMA"]
+        EG -->|Event| SG
+        SG -->|fills a buffer| EP
+    end
+    subgraph HW["Hardware, no CPU needed"]
+        BUF[("4 buffers<br/>in memory")]
+        DMA["DMA"]
+        PIO["PIO"]
+        BUF --> DMA --> PIO
+    end
+    MENU -->|"start(), stop()"| C1
+    EP -.->|numbers of events| MENU
+    EP --> BUF
+    PIO -->|"DAC, address, DAC_E, TRIG, SPI"| BOARD["Flasher board"]
+```
+
+## The parts
+
+| Class | File | What it does | What it does not know about |
+|---|---|---|---|
+| `EventMenu` and those derived from it | `event_menu.*`, `*_menu.*` | Settings, starting and stopping | How events are made or played |
+| `EventDispatcher` | `event_dispatcher.*` | Runs on core 1, passes buffers from the generator to the player | What is in them |
+| `EventGenerator` | `event.hpp`, `*_generator.*` | Chooses the next event | Pins and timing of the board |
+| `SequenceGenerator` | `sequence.hpp` | Fills buffers with steps | Buffers other than the present one, DMA |
+| `EventSequenceGenerator` | `event_sequence.*` | A `SequenceGenerator` that takes events from an `EventGenerator` | Where the events come from |
+| `EventSequenceBuilder` | `event_sequence.*` | Converts one event to steps. **Most of the timing of the board is here** | Everything else |
+| `EventPlayer` | `event_player.*` | Buffers, DMA and PIO | What the steps mean |
+
+There are two ways to make something new, depending on whether it can be described as a series
+of separate events:
+
+```mermaid
+classDiagram
+    class SequenceGenerator {
+        <<interface>>
+        start(clock_hz)
+        fill(buffer, max_words, max_duration, num_triggers)
+    }
+    class EventGenerator {
+        <<interface>>
+        generate(event)
+    }
+    SequenceGenerator <|-- EventSequenceGenerator
+    SequenceGenerator <|-- BurstGenerator
+    SequenceGenerator <|-- ChargeTestGenerator
+    EventGenerator <|-- SingleLEDGenerator
+    EventGenerator <|-- TwoLEDGenerator
+    EventGenerator <|-- MuonGenerator
+    EventSequenceGenerator --> EventGenerator : asks for events
+    EventSequenceGenerator --> EventSequenceBuilder : converts them
+    EventDispatcher --> SequenceGenerator : asks for steps
+    EventDispatcher --> EventPlayer : gives it buffers
+```
+
+* **An `EventGenerator`** is the easy way. It fills in an `Event`: the time since the previous
+  trigger, and a list of pixels, each with its intensity and delay. Everything else is done for
+  it. The dispatcher wraps it in an `EventSequenceGenerator`.
+* **A `SequenceGenerator`** writes the steps itself, so can do anything with the pins. Burst
+  mode needs this, since the pixel stays connected between triggers, as does the charge and hold
+  test, since a pixel stays charged for a long time.
+
+## From an event to steps
+
+Each step is two 32-bit words:
+
+| Word | Contents |
+|---|---|
+| 1 | State of the pins, one bit for each GPIO. All of those of the board are between 0 and 28, so are set together |
+| 2 | Number of clock cycles to hold it for, less 4 |
+
+The 4 cycles are those that the PIO program needs for each step, so this is also the shortest
+step. `write_step()` does the subtraction, and splits steps that are longer than 2³² cycles.
+
+`EventSequenceBuilder::append()` makes these steps for an event. This is for one pixel, with the
+default times in the settings menu:
+
+| Step | Pins | Time | When |
+|---|---|---|---|
+| 1. Set the DAC | data, `DAC_WR` | 0.3 µs | Only if the intensity has changed |
+| 2. Program delay line | address, SPI | 1.8 µs | Only if the delay has changed |
+| 3. **Wait** | all low | **whatever remains** | At least 2 µs after 1, and 50 µs after 2 |
+| 4. Select pixel | address | 0.1 µs | For each pixel |
+| 5. Charge it | address, `DAC_E` | 1.0 µs | For each pixel |
+| 6. Disconnect it | address | 0.6 µs | For each pixel |
+| 7. Trigger | `TRIG` | 0.2 µs | Once, for all pixels |
+| 8. Recover | all low | 0.1 µs | Once |
+
+If there are several pixels then steps 4 to 6 are repeated, and the DAC is set and settles before
+each one that has a different intensity to the one before.
+
+Some things to note:
+
+* **The wait makes the interval exact.** It is the interval requested less the time of all the
+  other steps, so the time from trigger to trigger is correct to one cycle. If the interval is
+  too short to be possible then the event is late. Generators avoid this by asking
+  `min_interval()`, with the cost of their events, how short the interval can be.
+* **Slow things come before the wait**, so the DAC and delay lines settle while there is nothing
+  else to do.
+* **Charging comes after the wait**, so that pixels leak as little as possible.
+* **Everything is low between events**, so if the next step is late then nothing bad happens.
+* **The builder remembers the state of the board**, so it sets the DAC and delay lines only when
+  they must change. Pixels that need no change to the DAC are charged first.
+
+## The PIO
+
+The whole program is in `event_player.pio`:
+
+```
+out pins, 32       ; word 1: set the pins
+nop                ; allow time to fetch the next word
+out x, 32          ; word 2: load the counter
+hold:
+    jmp x-- hold   ; count down, one cycle each
+```
+
+It runs at the speed of the system clock, and takes words from its input queue, which holds 8,
+or 4 steps. If the queue is empty it waits at the first instruction, with the pins as they were.
+
+While events are running the PIO has control of the pins, and the functions in `board.hpp` have
+no effect. `EventPlayer::start()` gives it control and `stop()` takes it back.
+
+## The DMA
+
+The DMA must give the PIO one buffer after another without a pause, and with no help from
+core 1, which might be busy with a complicated event. But it must also stop safely if core 1 has
+not finished the next buffer, rather than play an old one again.
+
+There are four buffers of 4096 words. Core 1 writes to one while the others are waiting or being
+played. Beside them are two short circular lists, `counts` and `addresses`, each with eight entries.
+An entry gives the size and address of a buffer to be played, or **has an address of zero if it is
+not ready**.
+
+Three DMA channels are used, each of which starts the next:
+
+```mermaid
+flowchart LR
+    COUNTS[("counts")] -.-> B
+    ADDR[("addresses")] -.-> C
+    BUF[("buffer")] -.-> A
+    A["Channel data<br/>copies a whole buffer to the PIO,<br/>as fast as the PIO takes it"]
+    B["Channel count<br/>copies one entry: the size<br/>of the next buffer"]
+    C["Channel address<br/>copies one entry: the address<br/>of the next buffer"]
+    A ==>|"finished"| B
+    B ==>|"finished"| C
+    C ==>|"address is not zero: starts"| A
+    C -->|"address is zero"| STOP["Everything stops"]
+    A -.-> PIO["PIO queue"]
+```
+
+* `count` and `address` do not write to memory, but to the **registers of the channel `data`**. So
+  the DMA sets itself up for the next buffer.
+* `address` writes to a special register, `al3_read_addr_trig`, that also starts the channel. The
+  hardware ignores a start with a value of zero, which is what makes it stop.
+* `count` and `address` go around their lists by themselves, as DMA channels can wrap their
+  addresses at a power of two. This is why the lists must be aligned in memory.
+* Going from one buffer to the next takes a small fraction of a microsecond. The queue of the PIO
+  covers this, except for the very shortest steps: see burst pulse mode above 8 MHz.
+
+### Keeping track
+
+Core 1 keeps three numbers, which only ever increase:
+
+| Number | Meaning |
+|---|---|
+| `published` | Entries that core 1 has written |
+| `fetched` | Entries that the DMA has read, found from how far the channel `address` has got |
+| `completed` | Entries that have been played. Events are counted at this point |
+
+For example, with buffers 4 and 5 played, 6 being played and 7 ready:
+
+```
+entry       ...   4     5     6     7     8     9   ...
+address           0     0    buf2  buf3   0     0
+                              ^           ^
+                              |           published = 8: core 1 writes here next
+                              fetched = 7: the DMA has read entries 0 to 6
+completed = 6: buffers of entries 4 and 5 are free, and their addresses are zero again
+```
+
+* A buffer is free if `published - completed` is less than four.
+* Addresses are set back to zero once played. As there are more entries than buffers the DMA
+  always meets a zero before it could come back to an old one, even if core 1 stops completely.
+* In `play_buffer()` the size is written 2 µs before the address. The DMA reads them in the same
+  order, so it can never use the new address with the old size.
+
+### Gaps
+
+If the DMA reads a zero then it stops, the PIO plays what is in its queue, and the board waits with
+nothing charged. When core 1 next calls `poll()` and the buffer is ready it starts the DMA again
+from that entry, and adds one to the number of **gaps** shown in the menus. No event is lost, but
+those that follow are later than they should be.
+
+## Starting, running and stopping
+
+```mermaid
+sequenceDiagram
+    participant M as Menu (core 0)
+    participant D as Dispatcher (core 1)
+    participant G as Generator
+    participant P as Player
+    participant H as DMA and PIO
+    M->>D: start(generator, SCALE, TRIM)
+    Note over D: Discharge pixels, set DACs,<br/>program all delay lines
+    D->>G: start(clock)
+    D->>P: start()
+    P->>H: take control of the pins
+    loop until stopped
+        D->>P: poll()
+        Note over P: Count events played,<br/>restart after a gap
+        D->>G: fill(free buffer)
+        G-->>D: number of words and triggers
+        D->>P: play_buffer()
+        P->>H: add to the lists
+    end
+    M->>D: stop()
+    D->>P: finish()
+    Note over P,H: Present buffer, and perhaps<br/>the next, are completed
+    D->>P: stop()
+    P->>H: give back the pins
+    Note over D: Trigger once, to be sure that<br/>nothing is charged
+    D-->>M: stopped, numbers are exact
+```
+
+* **Starting.** The DMA starts once all four buffers are full, to have as much as possible in hand.
+* **Running.** Each buffer is filled until it is full, or has 50 ms of events. So the events are
+  prepared up to about 0.2 s ahead, or less at high rates, and the counts are only a little behind. A long
+  wait for the next event is divided between buffers, so that this is true at any rate.
+* **Stopping.** `finish()` sets to zero all entries but the next, which the DMA might be reading at
+  that moment. The DMA then stops by itself, after at most two buffers. As they end between
+  events, every event that was started is completed and counted, and nothing is left charged. Burst
+  mode and the charge and hold test are exceptions: if stopped by hand the pixel may still be
+  charged, and flashes once more when it is discharged.
+
+### Rules for the two cores
+
+* The menu gives the generator a **copy** of its settings before starting. Until it has stopped only
+  core 1 uses the generator, so no locks are needed.
+* Core 0 must not use the functions in `board.hpp` to control the board while events are running.
+* The state of the dispatcher is the only thing that both cores write. Each writes it only when it
+  is their turn: core 0 to start or stop, and core 1 to say that this has been done.
+* Core 1 stays in its loop once it has been started. When settings are saved to flash core 0 must
+  pause it, as neither core can run from flash at that time.
+
+## Adding a new type of event
+
+1. Write a class derived from `EventGenerator`, with a structure for its settings. `generate()` is
+   called for every event, so do any slow calculations beforehand. See `muon_generator.*`.
+2. Use `IntervalGenerator` for periodic or Poisson intervals, and `ByteDistribution` for random
+   intensities with any distribution.
+3. Write a menu derived from `EventMenu`. In `min_interval()` give the cost of the most complicated
+   event, so that the intervals requested are possible.
+4. Check that the largest event fits: `EventSequenceBuilder::max_words()` must be no more than
+   `EventPlayer::BUFFER_WORDS`. At present this allows 58 pixels.
+5. Add it to `MainMenu` and to `flasher/CMakeLists.txt`.
+
+## How it is tested
+
+| What | How |
+|---|---|
+| Steps for each event | `event_sequence_test`: thousands of random events, played into a model of the board that checks the timing needed by each chip |
+| Buffers and DMA | `event_player_test`: the real code with a model of the DMA and PIO, that moves on by random amounts at every access |
+| Generators | `two_led_generator_test`, `muon_generator_test`, `burst_test`, `charge_test_test` |
+| Everything together | In the emulator, which has its own version of `EventPlayer` |
+
+The real PIO and DMA have **not yet been tested on a Pico**. See the list of things to do in the
+[README](../README.md#to-do).
