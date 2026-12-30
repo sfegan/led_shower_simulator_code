@@ -17,7 +17,7 @@ The cores only have to be fast enough on average. The timing of the signals come
 PIO alone, and is exact to one clock cycle (6.67 ns on the Pico 2).
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph C0["Core 0"]
         MENU["Menu<br/>settings, start and stop, counts"]
     end
@@ -32,7 +32,8 @@ flowchart LR
         BUF[("4 buffers<br/>in memory")]
         DMA["DMA"]
         PIO["PIO"]
-        BUF --> DMA --> PIO
+        BUF --> DMA
+        DMA --> PIO
     end
     MENU -->|"start(), stop()"| C1
     EP -.->|numbers of events| MENU
@@ -159,7 +160,7 @@ not ready**.
 Three DMA channels are used, each of which starts the next:
 
 ```mermaid
-flowchart LR
+flowchart TB
     COUNTS[("counts")] -.-> B
     ADDR[("addresses")] -.-> C
     BUF[("buffer")] -.-> A
@@ -328,21 +329,21 @@ sequenceDiagram
     participant D as EventDispatcher
     U->>E: E
     E->>S: reason_not_to_start()
-    S-->>E: nullptr, so it is possible
+    S-->>E: nullptr: possible
     E->>S: min_interval(clock)
     S-->>E: clock cycles
-    E->>S: start_dispatcher(clock, min_interval, seed)
-    S->>G: configure(settings, seed)
-    Note over G: Copies the settings, and<br/>fills tables of random numbers
-    S->>G: intervals().configure(Poisson, frequency, ...)
+    E->>S: start_dispatcher(clock,<br/>min_interval, seed)
+    S->>G: configure(<br/>settings, seed)
+    Note over G: Copies settings,<br/>fills tables of<br/>random numbers
+    S->>G: intervals().configure(<br/>Poisson, frequency, ...)
     S->>D: start(generator, SCALE, TRIM)
-    Note over D: Continues on core 1
+    Note over D: Continues<br/>on core 1
     loop twice a second
         E->>D: num_events(), num_gaps()
     end
-    U->>E: E again, or leaves the menu
+    U->>E: E again, or<br/>leaves menu
     E->>D: stop()
-    Note over E: Shows the exact numbers, and<br/>selects the same pixel as before
+    Note over E: Shows exact numbers,<br/>selects same pixel<br/>as before
 ```
 
 The last step of starting is the only place where the type of generator matters. For single LED
