@@ -20,6 +20,8 @@ target_sources(flasher PRIVATE flasher.cpp
         interval_generator.cpp
         keypress_menu.cpp
         main_menu.cpp
+        muon_generator.cpp
+        muon_menu.cpp
         pixel_keys.cpp
         random.cpp
         single_led_generator.cpp

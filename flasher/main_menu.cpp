@@ -53,6 +53,7 @@ MainMenu::MainMenu():
     pulsed_menu_("Pulsed mode", {
         {'1', "Single LED events", &single_led_menu_},
         {'2', "Two LED events", &two_led_menu_},
+        {'M', "Cosmic rays and muons", &muon_menu_},
         {'B', "Burst pulse mode", &burst_menu_}}),
     configuration_menu_(*this)
 {
@@ -64,6 +65,7 @@ MainMenu::MainMenu():
     add_saved_state_supplier(&dc_ramp_menu_);
     add_saved_state_supplier(&single_led_menu_);
     add_saved_state_supplier(&two_led_menu_);
+    add_saved_state_supplier(&muon_menu_);
     add_saved_state_supplier(&burst_menu_);
     load_state(); // Menus keep their default values if there is nothing to load
 }

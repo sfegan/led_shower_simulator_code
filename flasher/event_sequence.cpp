@@ -199,6 +199,7 @@ void EventSequenceGenerator::start(uint32_t clock_hz)
 size_t EventSequenceGenerator::fill(uint32_t* buffer, size_t max_words,
     uint64_t max_duration, uint32_t& num_triggers)
 {
+    // There must be space for at least one event
     const size_t max_event_words = builder_.max_words(generator_->max_flashes());
     size_t num_words = 0;
     uint64_t duration = 0;

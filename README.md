@@ -25,8 +25,9 @@ The firmware is controlled through a text menu over the Pico's USB serial port.
 | Scan of DAC values for calibration of DC mode | Working, but results are not used yet |
 | Calibration of pulsed mode | Not written yet |
 | Two LED events: as above, with fixed or random delay between them | Working in the emulator, as above |
+| Mixture of cosmic rays (single pixels) and muons (rings) | Working in the emulator, as above |
 | Bursts of rapid pulses from one pixel | Working in the emulator, as above |
-| Events with many pixels, images | Not written yet |
+| Showers | Not written yet |
 
 "Working" means that it builds and passes tests on a simulated Pico. The
 current version has not been tested on the board.
@@ -148,10 +149,11 @@ The menus are arranged as follows:
 * Pulsed mode (`p`)
   * Single LED events (`1`)
   * Two LED events (`2`)
+  * Cosmic rays and muons (`M`)
   * Burst pulse mode (`B`)
 
-The settings, calibration and test menus, and burst pulse mode, open only with
-**capital letters**, to avoid opening them by accident.
+The settings, calibration and test menus, burst pulse mode, and cosmic rays and muons, open
+only with **capital letters**, to avoid opening them by accident.
 
 Pixels are shown as a row letter `A`–`P` and a column number `1`–`16`. The cell
 number printed on the board increases along each row, so `A1` is cell 1, `A16`
@@ -257,6 +259,33 @@ for both. Most keys are as for single LED events.
 * Events are slowest, about 17 kHz, if delay lines must be changed for each event.
   This is so if the delay is random, or if it is not zero and neither pixel is fixed.
 
+### Cosmic rays and muons
+
+A random mixture of two types of event, each with its own average rate:
+
+* **Cosmic rays**: a random pixel with a random intensity, from 0 to 255 on the MAIN DAC.
+* **Muons**: a ring of pixels that flash together.
+
+| Key | Action |
+|---|---|
+| `c` | Rate of cosmic rays in Hz, or 0 for none |
+| `u` | Rate of muons in Hz, or 0 for none |
+| `p` | Center of the muons: always the same pixel, or a random one each time |
+| Cursors | Select the center, if fixed |
+| `o` | Diameter of the ring: 3, 5, 7, 9, 11 or 13 pixels. The smallest is a diamond of four pixels |
+| `<` `>` `m` | Intensity of the muons (MAIN DAC) |
+| `g` | Gradient: the intensity goes from zero on one side of the ring to the full value on the other, in a direction that is random for each muon |
+| `s` `t` | Set the SCALE and TRIM DACs, for both types |
+| `E` | Start or stop |
+
+* The center can be any pixel that is fitted, so rings near an edge are incomplete. On the
+  prototype most of each ring is missing.
+* Pixels are charged one after the other, so muons take longer to prepare: up to 60 µs, or
+  130 µs with a gradient, for the largest. Nothing else can flash in that time. The
+  menu shows the fraction of the time that is needed, which is limited to 90 %.
+* With TRIM at zero the dim part of a gradient is too low a voltage to give any light. Set
+  TRIM to a little below the threshold of the LEDs, about 3 V, to avoid this.
+
 ### Burst pulse mode
 
 Flashes one pixel periodically at up to 12.5 MHz, for example to test the dead time and
@@ -280,7 +309,7 @@ Things to know, all from a simple simulation that must be checked on the board:
 * Flashes are almost the same size up to about 2 MHz. Above that there is not enough
   time to charge: at 5 MHz they have about half of the full size, and by 10 MHz may be
   too small to see.
-* Above about 8 MHz there may be one longer interval in every 255 pulses, when the DMA
+* Above about 8 MHz there may be one longer interval in every 1023 pulses, when the DMA
   goes on to the next buffer. This is not counted as a gap.
 * The first flash is a few percent brighter than the rest.
 * They are brighter and longer than other flashes at the same voltage, as charge stored
@@ -508,7 +537,7 @@ Installing new firmware does not normally erase them.
 | `flasher/pixel_keys.*` | Selection of pixels with the cursor keys |
 | `flasher/*_menu.*` | The menus described above |
 | `flasher/event.hpp` | Definition of an event, and interface of event generators |
-| `flasher/single_led_*`, `flasher/two_led_*` | Generator and menu for each type of event |
+| `flasher/single_led_*`, `flasher/two_led_*`, `flasher/muon_*` | Generator and menu for each type of event |
 | `flasher/event_menu.*` | Base of these menus, with what is common to all types |
 | `flasher/interval_generator.*` | Periodic or Poisson time between events |
 | `flasher/random.*` | Fast random numbers |
@@ -592,7 +621,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
       matters in practice. Could show the minimum time in the menu
 - [ ] Other distributions of random intensity than uniform. Use
       `ByteDistribution::set_weights`
-- [ ] Events with many pixels, with a model for the number and their intensities
+- [ ] Showers, with a model for their shape, size and intensity
 - [ ] Table of DC calibration results for each pixel, and setting the brightness of a
       star from it. Decide on the format after the first real scans
 - [ ] Calibration of pulsed mode: intensity and delay of each pixel

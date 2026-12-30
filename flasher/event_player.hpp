@@ -14,7 +14,7 @@
 // numbers of events and gaps.
 class EventPlayer {
 public:
-    static constexpr size_t BUFFER_WORDS = 1024;
+    static constexpr size_t BUFFER_WORDS = 4096; // Enough for events with 50 pixels
     static constexpr unsigned NUM_BUFFERS = 4;
 
     static uint32_t clock_hz();
