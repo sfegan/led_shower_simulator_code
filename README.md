@@ -266,6 +266,8 @@ A random mixture of two types of event, each with its own average rate:
 * **Cosmic rays**: a random pixel with a random intensity, from 0 to 255 on the MAIN DAC.
 * **Muons**: a ring of pixels that flash together.
 
+![Examples of muons](doc/muon_images.svg)
+
 | Key | Action |
 |---|---|
 | `c` | Rate of cosmic rays in Hz, or 0 for none |
@@ -546,6 +548,7 @@ Installing new firmware does not normally erase them.
 | `flasher/event_player.*` | Plays sequences with the PIO and DMA |
 | `flasher/event_dispatcher.*` | Runs the above on core 1 |
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
+| `doc/` | Drawing of muons, and script that makes it |
 | `tests/` | Tests that run on a computer |
 | `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/save_popup.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
 | `common/saved_state.*` | Storage of settings in flash |
