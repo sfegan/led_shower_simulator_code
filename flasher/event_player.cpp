@@ -32,6 +32,7 @@ namespace {
 
     uint32_t buffers[EventPlayer::NUM_BUFFERS][EventPlayer::BUFFER_WORDS];
     uint32_t buffer_events[EventPlayer::NUM_BUFFERS];
+    uint32_t buffer_marked[EventPlayer::NUM_BUFFERS];
 
     // Alignment is needed for the DMA to wrap around
     alignas(4*LIST_SIZE) volatile uint32_t counts[LIST_SIZE];
@@ -107,6 +108,7 @@ void EventPlayer::start(uint32_t extra_pins)
     started = false;
     published = fetched = completed = 0;
     num_events_ = 0;
+    num_marked_ = 0;
     num_gaps_ = 0;
 
     // PIO: all of the GPIOs are written to, but it only controls those given to it
@@ -175,10 +177,11 @@ uint32_t* EventPlayer::get_free_buffer()
     return (published - completed < NUM_BUFFERS) ? buffers[published % NUM_BUFFERS] : nullptr;
 }
 
-void EventPlayer::play_buffer(size_t num_words, uint32_t num_events)
+void EventPlayer::play_buffer(size_t num_words, uint32_t num_events, uint32_t num_marked)
 {
     uint32_t* buffer = buffers[published % NUM_BUFFERS];
     buffer_events[published % NUM_BUFFERS] = num_events;
+    buffer_marked[published % NUM_BUFFERS] = num_marked;
     counts[published % LIST_SIZE] = num_words;
     __dmb();
     // The DMA reads the count and then the address, so allow time between writing
@@ -187,6 +190,44 @@ void EventPlayer::play_buffer(size_t num_words, uint32_t num_events)
     addresses[published % LIST_SIZE] = uint32_t(uintptr_t(buffer));
     __dmb();
     ++published;
+}
+
+void EventPlayer::count_completed()
+{
+    update_fetched();
+    while(completed + 1 < fetched) {
+        // DMA has gone on to the next entry, so this one is finished
+        num_events_ = num_events_ + buffer_events[completed % NUM_BUFFERS];
+        num_marked_ = num_marked_ + buffer_marked[completed % NUM_BUFFERS];
+        addresses[completed % LIST_SIZE] = 0;
+        ++completed;
+    }
+}
+
+void EventPlayer::finish()
+{
+    if(not started) {
+        return;
+    }
+
+    // Remove all entries except for the next, since the DMA might be about to read that.
+    // It then stops at the first that is zero.
+    update_fetched();
+    for(uint32_t entry = fetched + 1; entry < published; ++entry) {
+        addresses[entry % LIST_SIZE] = 0;
+    }
+    __dmb();
+    while(not is_dma_stopped()) {
+        tight_loop_contents();
+    }
+    count_completed();
+
+    // Wait until the PIO has used all that it was sent
+    const uint32_t stall_mask = 1U << (PIO_FDEBUG_TXSTALL_LSB + sm);
+    pio->fdebug = stall_mask; // Clear it
+    while(not (pio->fdebug & stall_mask)) {
+        tight_loop_contents();
+    }
 }
 
 void EventPlayer::poll()
@@ -199,13 +240,7 @@ void EventPlayer::poll()
         return;
     }
 
-    update_fetched();
-    while(completed + 1 < fetched) {
-        // DMA has gone on to the next entry, so this one is finished
-        num_events_ = num_events_ + buffer_events[completed % NUM_BUFFERS];
-        addresses[completed % LIST_SIZE] = 0;
-        ++completed;
-    }
+    count_completed();
 
     // If stopped then the last entry fetched was zero. Restart if it is now ready.
     if(published >= fetched and fetched > 0 and is_dma_stopped() and published >= fetched) {

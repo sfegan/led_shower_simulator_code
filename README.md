@@ -285,6 +285,11 @@ A random mixture of two types of event, each with its own average rate:
 * Pixels are charged one after the other, so muons take longer to prepare: up to 60 µs, or
   130 µs with a gradient, for the largest. Nothing else can flash in that time. The
   menu shows the fraction of the time that is needed, which is limited to 90 %.
+* The numbers of cosmic rays and muons are shown separately, to compare with a camera.
+  They are exact once events have been stopped. While running they are a little behind.
+  Compare only bright muons that are complete, as others may not trigger the camera: use a
+  fixed center and no gradient. Set the rate of cosmic rays to zero, or low, so that few
+  muons come in the dead time of the camera after another event.
 * With TRIM at zero the dim part of a gradient is too low a voltage to give any light. Set
   TRIM to a little below the threshold of the LEDs, about 3 V, to avoid this.
 
@@ -516,6 +521,12 @@ All lines are set low, so nothing can light. After 100 ms, to allow the delay
 lines to power up, all DACs and delays are set to zero. Saved settings are then
 loaded, but nothing is turned on.
 
+### Stopping events
+
+When pulsed events are stopped those in the buffer that is being played, and perhaps the
+next, are completed first, which takes up to about 0.2 s. The number of events shown is
+then exactly the number of triggers, and nothing is left charged.
+
 ## Saved settings
 
 Ctrl-w in the main menu or settings menu saves everything in the settings menu, and the settings of the single channel ramp (scale,
@@ -590,6 +601,9 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
       logger set to 3. 3.3 V pulses of 10 ms on GPIO 22, evenly spaced in each step
 - [ ] Event timing on a scope, with single LED events at 1 kHz. GPIO 16 (charge) is
       high for 1 µs, ending 0.6 µs before GPIO 17 (trigger), which is high for 0.2 µs
+- [ ] Number of events shown after stopping is the same as that counted by a scope or counter
+      on GPIO 17. There is one more trigger before starting, and one after stopping, with
+      nothing charged
 - [ ] Maximum event rate before the number of gaps increases, for fixed and random
       settings and for periodic and Poisson timing
 

@@ -113,6 +113,7 @@ void MuonGenerator::generate(Event& event)
     if(rng_.next() < muon_threshold_) {
         event.interval += min_muon_interval_;
         generate_muon(event);
+        event.marked = true;
     } else {
         event.interval += min_cosmic_interval_;
         generate_cosmic(event);

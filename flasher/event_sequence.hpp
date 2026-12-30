@@ -85,9 +85,12 @@ public:
     size_t fill(uint32_t* buffer, size_t max_words, uint64_t max_duration,
         uint32_t& num_triggers) final;
     uint8_t initial_delay() const final { return generator_->initial_delay(); }
+    uint32_t num_marked() const final { return num_marked_; }
 
 private:
     EventGenerator* generator_ = nullptr;
     EventSequenceBuilder builder_ { 1 };  // Replaced on starting, when clock is known
     Event event_;
+    bool has_event_ = false;    // Generated, but not yet in a buffer
+    uint32_t num_marked_ = 0;
 };

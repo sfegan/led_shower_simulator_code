@@ -102,7 +102,11 @@ void EventMenu::update_progress()
     const auto& dispatcher = EventDispatcher::instance();
     uint32_t num_events = dispatcher.num_events();
     double time = absolute_time_diff_us(start_time_, get_absolute_time())*1e-6;
+    // Read after the total, so could be larger by those in one buffer, if still running
+    uint32_t num_marked = std::min(dispatcher.num_marked(), num_events);
     num_events_ = std::to_string(num_events);
+    num_marked_ = std::to_string(num_marked);
+    num_unmarked_ = std::to_string(num_events - num_marked);
     num_gaps_ = std::to_string(dispatcher.num_gaps());
     average_rate_ = format_rate(time > 0 ? num_events/time : 0);
 }

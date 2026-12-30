@@ -22,18 +22,25 @@ public:
     // Take control of the pins that control the board, which must all be low, and any
     // others that are given
     void start(uint32_t extra_pins = 0);
+    // Let the present buffer, and perhaps the next, finish, and wait until they have. The
+    // numbers of events are then exact.
+    void finish();
     void stop();  // Stop at once and give back control of the pins, all low
 
     uint32_t* get_free_buffer(); // Returns nullptr if there is none
-    void play_buffer(size_t num_words, uint32_t num_events); // The one last returned
+    void play_buffer(size_t num_words, uint32_t num_events, uint32_t num_marked = 0); // The one last returned
     void poll();  // Must be called regularly
     void idle();  // Wait for a short time
 
     uint32_t num_events() const { return num_events_; } // Counted once buffer is finished
+    uint32_t num_marked() const { return num_marked_; } // Those of a special type
     uint32_t num_gaps() const { return num_gaps_; }
 
 private:
+    void count_completed();
+
     uint32_t pins_ = 0;
     volatile uint32_t num_events_ = 0;
+    volatile uint32_t num_marked_ = 0;
     volatile uint32_t num_gaps_ = 0;
 };

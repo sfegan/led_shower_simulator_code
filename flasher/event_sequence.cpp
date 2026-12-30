@@ -194,6 +194,7 @@ void EventSequenceGenerator::start(uint32_t clock_hz)
     builder_ = EventSequenceBuilder(clock_hz);
     builder_.reset(initial_main_dac(), initial_delay());
     event_.flashes.reserve(generator_->max_flashes());
+    has_event_ = false;
 }
 
 size_t EventSequenceGenerator::fill(uint32_t* buffer, size_t max_words,
@@ -204,11 +205,28 @@ size_t EventSequenceGenerator::fill(uint32_t* buffer, size_t max_words,
     size_t num_words = 0;
     uint64_t duration = 0;
     num_triggers = 0;
+    num_marked_ = 0;
     while(num_words + max_event_words <= max_words and duration < max_duration) {
-        generator_->generate(event_);
+        if(not has_event_) {
+            event_.marked = false;
+            generator_->generate(event_);
+            has_event_ = true;
+        }
+        if(event_.interval > max_duration) {
+            // Do part of a long wait separately, so that no buffer lasts for much longer
+            // than requested. This is possible since nothing is charged between events.
+            const uint64_t wait = std::min(event_.interval - max_duration/2,
+                max_duration - duration);
+            num_words = write_step(buffer + num_words, 0, wait) - buffer;
+            duration += wait;
+            event_.interval -= wait;
+            continue;
+        }
         num_words += builder_.append(event_, buffer + num_words);
         duration += event_.interval;
         ++num_triggers;
+        num_marked_ += event_.marked;
+        has_event_ = false;
     }
     return num_words;
 }

@@ -94,8 +94,9 @@ void EventDispatcher::run()
         uint32_t num_triggers = 0;
         size_t num_words = generator_->fill(buffer, EventPlayer::BUFFER_WORDS,
             clock_hz/BUFFERS_PER_SECOND, num_triggers);
-        player_.play_buffer(num_words, num_triggers);
+        player_.play_buffer(num_words, num_triggers, generator_->num_marked());
     }
+    player_.finish();
     player_.stop();
 
     board::wait_us(1);

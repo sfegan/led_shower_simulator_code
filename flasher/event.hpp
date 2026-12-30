@@ -14,6 +14,7 @@ struct PixelFlash {
 struct Event {
     uint64_t interval;  // From previous trigger to this one, in clock cycles
     std::vector<PixelFlash> flashes;
+    bool marked = false; // To count events of one type separately, does nothing else
 };
 
 // Source of events. While events are being dispatched the generator is used only

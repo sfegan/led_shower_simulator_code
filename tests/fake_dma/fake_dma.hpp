@@ -17,7 +17,10 @@ void hw_clear_bits(volatile uint32_t*,uint32_t);
 #define DMA_CH0_CTRL_TRIG_EN_BITS 1u
 inline void tight_loop_contents(){advance(1);}
 inline void busy_wait_us_32(uint32_t us){advance(125*us);} inline void __dmb(){advance(rnd(6));}
-struct PioHw{volatile uint32_t txf[4];}; typedef PioHw*PIO; extern PioHw pio_model; 
+// Bits are cleared by writing ones to them
+struct Fdebug{uint32_t bits=0;void operator=(uint32_t v){bits&=~v;} operator uint32_t(){advance(1+rnd(4));return bits;}};
+#define PIO_FDEBUG_TXSTALL_LSB 24
+struct PioHw{volatile uint32_t txf[4];Fdebug fdebug;}; typedef PioHw*PIO; extern PioHw pio_model; 
 #define pio0 (&pio_model)
 struct pio_sm_config{}; enum{PIO_FIFO_JOIN_TX}; enum{GPIO_FUNC_SIO}; enum{clk_sys};
 inline uint32_t clock_get_hz(int){return 125000000;}

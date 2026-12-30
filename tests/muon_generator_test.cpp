@@ -9,6 +9,7 @@
 #include "board.hpp"
 #include "event_player.hpp"
 #include "fake.hpp"
+#include "flasher.hpp"
 #include "muon_generator.hpp"
 
 uint32_t dirs = 0;
@@ -228,8 +229,62 @@ void test_events(const std::string& name, const MuonSettings& settings, int num_
     }
 }
 
+// Long intervals are divided between buffers, which must not change them, or the count
+void test_sequence()
+{
+    MuonSettings settings;
+    settings.cosmic_rate = 3;
+    settings.muon_rate = 1;
+    MuonGenerator generator;
+    MuonGenerator reference;
+    generator.configure(settings, 255, CLOCK, 5);
+    reference.configure(settings, 255, CLOCK, 5);
+    EventSequenceGenerator sequence;
+    sequence.set_event_generator(&generator);
+    sequence.start(CLOCK);
+
+    const uint64_t max_duration = CLOCK/20;
+    std::vector<uint32_t> buffer(EventPlayer::BUFFER_WORDS);
+    std::vector<uint64_t> triggers;
+    uint64_t time = 0;
+    uint64_t longest = 0;
+    uint32_t pins = 0;
+    uint32_t num_triggers = 0;
+    uint32_t num_marked = 0;
+    bool safe = true;
+    while(num_triggers < 1000) {
+        uint32_t n = 0;
+        const size_t num_words = sequence.fill(buffer.data(), buffer.size(), max_duration, n);
+        num_triggers += n;
+        num_marked += sequence.num_marked();
+        const uint64_t start = time;
+        for(size_t i=0; i<num_words; i+=2) {
+            if(((buffer[i] & ~pins) >> TRIG_PIN) & 1) { triggers.push_back(time); }
+            pins = buffer[i];
+            time += uint64_t(buffer[i+1]) + STEP_OVERHEAD;
+        }
+        longest = std::max(longest, time - start);
+        safe = safe and num_words > 0 and pins == 0;
+    }
+    uint32_t expected_marked = 0;
+    bool same = triggers.size() == num_triggers;
+    Event event;
+    for(size_t i=0; same and i<triggers.size(); ++i) {
+        event.marked = false;
+        reference.generate(event);
+        expected_marked += event.flashes.size() > 1;
+        same = i == 0 or triggers[i] - triggers[i-1] == event.interval;
+    }
+    check(same, "long intervals are exact");
+    check(num_marked == expected_marked and num_marked > 150 and num_marked < 350,
+        "muons are counted: " + std::to_string(num_marked) + " of " + std::to_string(num_triggers));
+    check(safe and longest < 2*max_duration, "longest buffer is "
+        + std::to_string(longest*1000/CLOCK) + " ms, all are safe at the end");
+}
+
 int main()
 {
+    test_sequence();
     test_shapes();
     check(EventSequenceBuilder::max_words(MuonGenerator::MAX_RING_PIXELS) <= EventPlayer::BUFFER_WORDS,
         "largest event fits in a buffer");

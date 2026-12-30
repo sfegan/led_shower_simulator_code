@@ -29,8 +29,10 @@ MuonMenu::MuonMenu():
 std::vector<SimpleItemValueMenu::MenuItem> MuonMenu::make_menu_items()
 {
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
-    menu_items.at(MIP_EVENTS)      = {"Events, and gaps when not ready in time", 16, ""};
-    menu_items.at(MIP_RATE)        = {"Average rate since start", 11, ""};
+    menu_items.at(MIP_COSMICS)     = {"Number of cosmic rays", 10, ""};
+    menu_items.at(MIP_MUONS)       = {"Number of muons", 10, ""};
+    menu_items.at(MIP_GAPS)        = {"Gaps, when events were not ready in time", 10, ""};
+    menu_items.at(MIP_RATE)        = {"Average rate of both since start", 11, ""};
     menu_items.at(MIP_BUSY)        = {"Time needed by board to prepare events", 7, ""};
     menu_items.at(MIP_VDIST)       = {"VDIST of muons (V)", 13, ""};
 
@@ -49,11 +51,13 @@ std::vector<SimpleItemValueMenu::MenuItem> MuonMenu::make_menu_items()
 
 void MuonMenu::set_progress_values(bool draw)
 {
-    menu_items_[MIP_EVENTS].set_value(num_events_ + " / " + num_gaps_);
+    menu_items_[MIP_COSMICS].set_value(num_unmarked_);
+    menu_items_[MIP_MUONS].set_value(num_marked_);
+    menu_items_[MIP_GAPS].set_value(num_gaps_);
     menu_items_[MIP_RATE].set_value(average_rate_);
     menu_items_[MIP_RUN].set_onoff(running_);
     if(draw) {
-        for(auto item : { MIP_EVENTS, MIP_RATE, MIP_RUN }) {
+        for(auto item : { MIP_COSMICS, MIP_MUONS, MIP_GAPS, MIP_RATE, MIP_RUN }) {
             draw_item_value(item);
         }
     }

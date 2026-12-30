@@ -17,13 +17,16 @@ public:
 
     void start(EventGenerator* generator, int scale_dac, int trim_dac);
     void start(SequenceGenerator* generator, int scale_dac, int trim_dac);
-    void stop();  // Returns once events have stopped and all pixels are discharged
+    // Returns once events have stopped, which takes up to about 0.2s, and all pixels are
+    // discharged. The numbers of events are then exact.
+    void stop();
 
     bool is_running() const { return state_ != STATE_IDLE; }
     bool is_core1_running() const { return core1_launched_; }
 
     // Until core 1 has started the player still has the numbers from the previous time
     uint32_t num_events() const { return is_starting() ? 0 : player_.num_events(); }
+    uint32_t num_marked() const { return is_starting() ? 0 : player_.num_marked(); }
     uint32_t num_gaps() const { return is_starting() ? 0 : player_.num_gaps(); }
 
 private:

@@ -48,6 +48,9 @@ public:
     virtual size_t fill(uint32_t* buffer, size_t max_words, uint64_t max_duration,
         uint32_t& num_triggers) = 0;
 
+    // Number of the triggers from the last call that are of a special type, if any
+    virtual uint32_t num_marked() const { return 0; }
+
     // State of the board that is needed before starting
     virtual int initial_main_dac() const { return 0; }
     virtual uint8_t initial_delay() const { return 0; }

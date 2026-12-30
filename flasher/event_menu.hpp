@@ -63,6 +63,8 @@ protected:
     // Progress, which is left on display after events are stopped
     bool running_ = false;
     std::string num_events_ = "-";
+    std::string num_marked_ = "-";      // Those of a special type
+    std::string num_unmarked_ = "-";    // All others
     std::string num_gaps_ = "-";
     std::string average_rate_ = "-";
 

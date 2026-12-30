@@ -62,6 +62,30 @@ ck('%d cosmic rays and %d muons' % (len(ev) - len(muons), len(muons)),
 ck('some incomplete, with gradient', min(len(e) for e in muons) < 16 and max(len(e) for e in muons) == 16
    and all(len(set(e.values())) > 2 for e in muons if len(e) > 8))
 
+# Numbers shown after stopping must be exactly what the board did
+def count(t, time):
+    n = len(log().split('\n')) - 1
+    shown(t, 'E', time)
+    text = shown(t, 'E', 0.6).replace('<3', '')  # Not the heartbeat
+    lines = log().split('\n')[n:]
+    assert not any('not shown' in line for line in lines)  # Rate must be low enough for log
+    flashes = {}
+    for line in lines:
+        m = re.match(r'\s*([\d.]+)  FLASH', line)
+        if m:
+            flashes[m[1]] = flashes.get(m[1], 0) + 1
+    # Cosmic rays with zero intensity do not flash. The board is also triggered once before
+    # starting and once after stopping, to be sure that nothing is charged.
+    dark = sum('no pixels charged' in line for line in lines) - 2
+    numbers = [int(x) for x in re.findall(r'(?<![\d.])(\d+)(?![\d.])', text)][:3]
+    return numbers, [dark + sum(x == 1 for x in flashes.values()), sum(x > 1 for x in flashes.values())]
+
+
+for setting, time in (('c100\ru10\r', 1.3), ('c5\ru3\r', 2.2), ('c300\ru0\r', 0.77), ('c0\ru25\r', 1.77), ('c0\ru0.3\r', 0.5)):
+    shown(t, setting)
+    numbers, real = count(t, time)
+    ck('numbers for %s: %s, in log %s' % (setting.replace('\r', ' '), numbers, real), numbers == real + [0])
+
 # Limits
 text = shown(t, 'c1M\r')
 t.pump(0.8)

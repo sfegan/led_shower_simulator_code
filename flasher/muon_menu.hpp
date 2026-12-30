@@ -26,7 +26,9 @@ protected:
 
 private:
     enum MenuItemPositions {
-        MIP_EVENTS,
+        MIP_COSMICS,
+        MIP_MUONS,
+        MIP_GAPS,
         MIP_RATE,
         MIP_BUSY,
         MIP_VDIST,
