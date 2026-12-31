@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <vector>
 
+class SavedStateManager;
+
 // Interface for objects that have settings to be stored in flash
 class SavedStateSupplierConsumer {
 public:
@@ -13,6 +15,14 @@ public:
     virtual bool set_saved_state(const std::vector<int32_t>& state) = 0;
     virtual int32_t get_version() = 0;
     virtual int32_t get_supplier_id() = 0; // Must not be zero
+
+    // Save the state of this object only. That of all the others stays as it was when
+    // they were last saved. Returns false on failure, with the reason in error.
+    bool save_this_state(const char*& error);
+
+private:
+    friend class SavedStateManager;
+    SavedStateManager* saved_state_manager_ = nullptr; // Set when added to it
 };
 
 // Stores the state of a set of suppliers in flash.
@@ -32,8 +42,9 @@ public:
 
     void add_saved_state_supplier(SavedStateSupplierConsumer* supplier);
 
-    // Both return false on failure, with the reason available from last_error()
-    bool save_state();
+    // All return false on failure, with the reason available from last_error()
+    bool save_state();                                      // Of all suppliers
+    bool save_state_of(SavedStateSupplierConsumer* supplier); // Of only this one
     bool load_state();
     const char* last_error() const { return last_error_; }
 
@@ -59,6 +70,8 @@ private:
     const uint32_t* slot_address(int islot) const;
     bool is_slot_valid(int islot) const;
     int newest_slot() const; // -1 if neither is valid
+    static void append_record(std::vector<uint32_t>& slot, SavedStateSupplierConsumer* supplier);
+    bool write_slot(std::vector<uint32_t>& slot); // Records must follow space for header
     bool fail(const char* error) { last_error_ = error; return false; }
 
     static uint32_t calculate_crc(const uint32_t* slot, size_t payload_words);

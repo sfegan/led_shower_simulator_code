@@ -41,6 +41,17 @@ SavedStateSupplierConsumer::~SavedStateSupplierConsumer()
     // nothing to see here
 }
 
+bool SavedStateSupplierConsumer::save_this_state(const char*& error)
+{
+    if(saved_state_manager_ == nullptr) {
+        error = "nowhere to save";
+        return false;
+    }
+    bool saved = saved_state_manager_->save_state_of(this);
+    error = saved_state_manager_->last_error();
+    return saved;
+}
+
 SavedStateManager::SavedStateManager(uint32_t application_id,
         size_t max_state_size_words, size_t region_offset):
     application_id_(application_id),
@@ -61,6 +72,7 @@ void SavedStateManager::add_saved_state_supplier(SavedStateSupplierConsumer* sup
 {
     if(supplier) {
         suppliers_.push_back(supplier);
+        supplier->saved_state_manager_ = this;
     }
 }
 
@@ -124,16 +136,56 @@ void SavedStateManager::do_flash_write(void* param)
     flash_range_program(write->offset, write->data, write->data_size);
 }
 
+void SavedStateManager::append_record(std::vector<uint32_t>& slot,
+    SavedStateSupplierConsumer* supplier)
+{
+    auto values = supplier->get_saved_state();
+    slot.push_back(supplier->get_supplier_id());
+    slot.push_back(supplier->get_version());
+    slot.push_back(values.size());
+    slot.insert(slot.end(), values.begin(), values.end());
+}
+
 bool SavedStateManager::save_state()
 {
     std::vector<uint32_t> slot(HW_NUM_WORDS);
     for(auto* supplier : suppliers_) {
-        auto values = supplier->get_saved_state();
-        slot.push_back(supplier->get_supplier_id());
-        slot.push_back(supplier->get_version());
-        slot.push_back(values.size());
-        slot.insert(slot.end(), values.begin(), values.end());
+        append_record(slot, supplier);
     }
+    return write_slot(slot);
+}
+
+bool SavedStateManager::save_state_of(SavedStateSupplierConsumer* supplier)
+{
+    // Copy the records of all others from flash, including any that are not known to
+    // this version of the program
+    std::vector<uint32_t> slot(HW_NUM_WORDS);
+    bool replaced = false;
+    int inewest = newest_slot();
+    if(inewest >= 0) {
+        const uint32_t* record = slot_address(inewest) + HW_NUM_WORDS;
+        size_t words_left = slot_address(inewest)[HW_PAYLOAD_WORDS];
+        while(words_left >= RECORD_HEADER_WORDS
+                and record[2] <= words_left - RECORD_HEADER_WORDS) {
+            const size_t record_words = RECORD_HEADER_WORDS + record[2];
+            if(int32_t(record[0]) != supplier->get_supplier_id()) {
+                slot.insert(slot.end(), record, record + record_words);
+            } else if(not replaced) {
+                append_record(slot, supplier);
+                replaced = true;
+            }
+            record += record_words;
+            words_left -= record_words;
+        }
+    }
+    if(not replaced) {
+        append_record(slot, supplier);
+    }
+    return write_slot(slot);
+}
+
+bool SavedStateManager::write_slot(std::vector<uint32_t>& slot)
+{
     if(slot.size()*sizeof(uint32_t) > slot_size_) {
         return fail("too much data");
     }

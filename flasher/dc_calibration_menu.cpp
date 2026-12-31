@@ -5,6 +5,7 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
+#include "save_popup.hpp"
 #include "pixel_keys.hpp"
 #include "input_menu.hpp"
 #include "dc_calibration_menu.hpp"
@@ -71,6 +72,7 @@ std::vector<SimpleItemValueMenu::MenuItem> DCCalibrationMenu::make_menu_items()
     menu_items.at(MIP_LOGGER)    = {"l       : Data logger pulses (GPIO22) in each step", 3, ""};
     menu_items.at(MIP_FLASH)     = {"f       : Flash LED at start of each step", 4, ""};
     menu_items.at(MIP_SCAN)      = {"E       : Start / stop scan", 4, ""};
+    menu_items.at(MIP_SAVE)      = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)      = {"q       : Stop scan and exit menu", 0, ""};
     return menu_items;
 }
@@ -297,6 +299,9 @@ bool DCCalibrationMenu::process_key_press(int key, int key_count, int& return_co
     case 'E':
         start_scan();
         break;
+    case 23: /* ctrl-w */
+        save_state_with_popup(*this, this);
+        return true;
     default:
         if(key_count == 1) {
             beep();

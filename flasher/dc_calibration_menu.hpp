@@ -46,6 +46,7 @@ private:
         MIP_LOGGER,
         MIP_FLASH,
         MIP_SCAN,
+        MIP_SAVE,
         MIP_EXIT,
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST
     };

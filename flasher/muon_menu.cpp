@@ -45,6 +45,7 @@ std::vector<SimpleItemValueMenu::MenuItem> MuonMenu::make_menu_items()
     menu_items.at(MIP_SCALE)       = {"s          : SCALE DAC (VREF)", 3, ""};
     menu_items.at(MIP_TRIM)        = {"t          : TRIM DAC (VTRIM)", 3, ""};
     menu_items.at(MIP_RUN)         = {"E          : Start / stop events", 4, ""};
+    menu_items.at(MIP_SAVE)        = {"Ctrl-w     : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)        = {"q          : Stop events and exit menu", 0, ""};
     return menu_items;
 }

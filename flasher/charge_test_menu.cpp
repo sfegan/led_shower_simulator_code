@@ -8,6 +8,7 @@
 #include "event_dispatcher.hpp"
 #include "input_menu.hpp"
 #include "pixel_keys.hpp"
+#include "save_popup.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -56,7 +57,7 @@ std::vector<SimpleItemValueMenu::MenuItem> ChargeTestMenu::make_menu_items()
     menu_items.at(MIP_TRIGGER)    = {"x       : Duration of trigger (us)", 10, ""};
     menu_items.at(MIP_WAIT)       = {"o       : Time from trigger to next charge (ms)", 10, ""};
     menu_items.at(MIP_RUN)        = {"E       : Start / stop", 4, ""};
-    menu_items.at(MIP_EXIT)       = {"q       : Stop and exit menu", 0, ""};
+    menu_items.at(MIP_EXIT)       = {"q, Ctrl-w : Stop and exit menu, save settings of this menu to flash", 0, ""};
     return menu_items;
 }
 
@@ -208,6 +209,11 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
         if(key_count == 1) {
             beep();
         }
+        return true;
+    }
+
+    if(key == 23 /* ctrl-w */) {
+        save_state_with_popup(*this, this);
         return true;
     }
 

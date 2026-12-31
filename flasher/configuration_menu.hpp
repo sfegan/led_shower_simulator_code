@@ -8,7 +8,7 @@
 // Settings that describe the hardware, which are used by all of the other menus
 class ConfigurationMenu: public SimpleItemValueMenu, public SavedStateSupplierConsumer {
 public:
-    explicit ConfigurationMenu(SavedStateManager& saved_state_manager);
+    ConfigurationMenu();
     virtual ~ConfigurationMenu() { }
     bool process_key_press(int key, int key_count, int& return_code,
         const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer) final;
@@ -37,8 +37,6 @@ private:
     };
 
     static std::vector<MenuItem> make_menu_items();
-
-    SavedStateManager& saved_state_manager_;
 
     void set_values(bool draw = true);
     void change_time(uint32_t& time_ns, float min_us, int iitem);

@@ -39,6 +39,7 @@ private:
         MIP_RAMP_HOLD,
         MIP_RAMP_DOWN,
         MIP_ENABLE_RAMP,
+        MIP_SAVE,
         MIP_EXIT,
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST
     };

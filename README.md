@@ -121,6 +121,10 @@ screen /dev/tty.usbmodem*
 The menu adapts to the size of the terminal window. Press Ctrl-l to redraw it.
 Keys are case sensitive in places, as shown in the menus.
 
+**`$` makes any menu ignore all input until the next `$`**, and shows a message to say so. Files
+of calibration coefficients start and end with it, so nothing happens if one is pasted into the
+wrong menu.
+
 ## Menus
 
 ### Main menu
@@ -142,6 +146,7 @@ The menus are arranged as follows:
   * SPI test menu (`S`)
   * Charge and hold test (`H`)
   * DC star mode calibration (`D`)
+  * Calibration coefficients (`C`)
 * DC star mode (`d`)
   * Single channel fixed level (`f`)
   * Single channel ramp (`r`)
@@ -173,7 +178,7 @@ in that direction.
 | `t` | Duration of the trigger |
 | `s` | Time for the DS1124 delay lines to settle after a change |
 | `D` | Restore the default reference voltage and times |
-| Ctrl-w | Save the settings of all menus to flash |
+| Ctrl-w | Save the settings of this menu to flash |
 
 The times are in microseconds, and are used only in pulsed mode. The defaults are
 cautious, and set the maximum event rate. Reducing them too far does not damage
@@ -526,14 +531,46 @@ When pulsed events are stopped those in the buffer that is being played, and per
 next, are completed first, which takes up to about 0.2 s. The number of events shown is
 then exactly the number of triggers, and nothing is left charged.
 
+## Calibration coefficients
+
+This menu (`C`, `C`) shows the coefficients of each pixel. At present there is only one, the
+**zero delay offset**: the time in ns at which the pixel flashes when its delay line is set to zero,
+relative to the others. It is positive if the pixel is late. The coefficients are **not yet used**
+by any other menu.
+
+| Key | Action |
+|---|---|
+| Cursors | Change column and row |
+| `d` | Change the zero delay offset of this pixel, from -20 to 20 ns |
+| `U` | Upload a data file: press this, then paste the contents of the file into the terminal |
+| `X` | Export a data file, which can be copied from the terminal, and uploaded again |
+| Ctrl-w | Save the coefficients to flash. They are **not** saved until this is pressed |
+
+The file looks like this:
+
+```
+$ delay_calib_table
+# Anything after a # is a comment
+A1   0.750
+A2  -0.500
+end 2 $
+```
+
+* The number at the end is the number of pixels, to detect missing lines
+* Pixels that are not in the file keep the values that they had
+* Columns can be separated by spaces, tabs or a comma. Decimals must use a point
+* There must be no `$` other than the first and last characters
+* If there is any mistake the whole file is refused, with the number of the line, and nothing changes
+
 ## Saved settings
 
-Ctrl-w in the settings menu saves everything in that menu, and the settings of the single
-channel ramp (scale, offset and times), DC star mode calibration (everything except the pixel), single
-channel fixed level (MAIN, SCALE and TRIM) and pulsed events (everything
-except the pixels), which are loaded again at startup. It turns off the trigger and the DAC voltage
-distribution first, as the Pico stops for some tens of milliseconds while
-writing.
+Ctrl-w saves the settings of **the menu that is open, and no others**, which are loaded again
+at startup. It works in the settings menu, calibration coefficients, and all menus that light
+LEDs, other than the engineering menu. The pixel is not saved, nor the center of muons. Settings
+that are changed but not saved are kept until the next reboot.
+
+It is refused while there is light or events are running, as the Pico stops for some tens of
+milliseconds while writing.
 
 Two copies are kept at the end of the flash, each with a checksum, and are
 written alternately. If power is lost during a save the previous copy is used.
@@ -548,6 +585,7 @@ Installing new firmware does not normally erase them.
 | `flasher/board.*` | **All control of the board**: DACs, pixel selection, trigger, delay lines |
 | `flasher/pixel_keys.*` | Selection of pixels with the cursor keys |
 | `flasher/*_menu.*` | The menus described above |
+| `flasher/calibration_table.*` | Calibration coefficients, and reading and writing of their files |
 | `flasher/event.hpp` | Definition of an event, and interface of event generators |
 | `flasher/single_led_*`, `flasher/two_led_*`, `flasher/muon_*` | Generator and menu for each type of event |
 | `flasher/event_menu.*` | Base of these menus, with what is common to all types |
@@ -560,7 +598,7 @@ Installing new firmware does not normally erase them.
 | `emulator/` | Emulator of the Pico and board, to run the firmware on a computer |
 | `doc/` | Description of how pulsed events work. Drawing of muons, and script that makes it |
 | `tests/` | Tests that run on a computer |
-| `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/save_popup.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
+| `common/menu*`, `common/input_menu.*`, `common/popup_menu.*`, `common/save_popup.*`, `common/ignore_input_popup.*`, `common/sub_menu.*`, `common/reboot_menu.*` | Text menu system |
 | `common/saved_state.*` | Storage of settings in flash |
 | `common/build_date.*` | Finds the most recent build date of all the files, shown in the main menu |
 
@@ -591,6 +629,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] Settings are kept after Ctrl-w in the settings menu and a power cycle, including after events have
       been run, when core 1 is active. Save several times in a row, and check that
       USB stays connected
+- [ ] Export a file of calibration coefficients, and paste it back, with nothing lost over USB
 - [ ] Pico temperature is reasonable (`m` in the engineering menu)
 - [ ] Logger output: `G` in the engineering menu, then a calibration scan with the
       logger set to 3. 3.3 V pulses of 10 ms on GPIO 22, evenly spaced in each step

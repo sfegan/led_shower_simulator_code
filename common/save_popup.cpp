@@ -8,12 +8,14 @@ namespace {
     static BuildDate build_date(__DATE__,__TIME__);
 }
 
-void save_state_with_popup(SavedStateManager& saved_state_manager, Menu* base_menu)
+bool save_state_with_popup(SavedStateSupplierConsumer& supplier, Menu* base_menu,
+    const std::string& description)
 {
-    bool saved = saved_state_manager.save_state();
-    PopupMenu popup(saved ? std::string("Settings saved to flash")
-        : std::string("Save FAILED: ") + saved_state_manager.last_error(), saved ? 2 : 0,
-        true, base_menu, "Save settings");
+    const char* error = "";
+    bool saved = supplier.save_this_state(error);
+    PopupMenu popup(saved ? description + " saved to flash"
+        : std::string("Save FAILED: ") + error, saved ? 2 : 0, true, base_menu, "Save");
     popup.event_loop();
     base_menu->redraw();
+    return saved;
 }

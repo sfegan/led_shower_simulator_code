@@ -32,6 +32,12 @@ public:
     virtual bool process_timer(bool controller_is_connected, int& return_code,
         absolute_time_t& next_timer) = 0;
 
+    // All menus ignore everything from one '$' to the next, so that a file starting and
+    // ending with them does nothing if it is pasted by mistake. Those that receive files
+    // return true here, to be given these and all other keys.
+    static const int IGNORE_INPUT_KEY = '$';
+    virtual bool takes_all_keys() const { return false; }
+
     int event_loop(bool enable_escape_sequences = true, bool enable_reboot = true);
 
     uint64_t timer_interval_us() const { return timer_interval_us_; }
@@ -132,6 +138,11 @@ protected:
     static int screen_h_;
 
 private:
+    // Whether key is the end of the line that contained the second '$'
+    static bool is_end_of_ignored_line(int key, absolute_time_t key_time);
+    static absolute_time_t last_ignore_key_time_;
+    static bool ignore_key_pressed_; // At any time since starting
+
     static int decode_partial_escape_sequence(int key, std::string& escape_sequence, 
         std::vector<std::string>& escape_sequence_parameters);
 };

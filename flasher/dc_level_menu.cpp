@@ -5,6 +5,7 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
+#include "save_popup.hpp"
 #include "pixel_keys.hpp"
 #include "input_menu.hpp"
 #include "dc_level_menu.hpp"
@@ -40,6 +41,7 @@ std::vector<SimpleItemValueMenu::MenuItem> DCLevelMenu::make_menu_items()
     menu_items.at(MIP_TRIM)    = {"-/t/+   : TRIM DAC (offset)", 3, ""};
     menu_items.at(MIP_ZERO)    = {"z       : Zero MAIN DAC", 0, ""};
     menu_items.at(MIP_LIGHT)   = {"L       : Turn light on / off", 4, ""};
+    menu_items.at(MIP_SAVE)    = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)    = {"q       : Turn light off and exit menu", 0, ""};
     return menu_items;
 }
@@ -210,6 +212,13 @@ bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
     case 'L':
         set_light(!light_);
         break;
+    case 23: /* ctrl-w */
+        if(not light_) { // The light would have to go out while writing
+            save_state_with_popup(*this, this);
+        } else if(key_count == 1) {
+            beep();
+        }
+        return true;
     case 'q':
     case 'Q':
         return_code = 0;

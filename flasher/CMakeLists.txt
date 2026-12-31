@@ -6,6 +6,8 @@ target_sources(flasher PRIVATE flasher.cpp
         board.cpp
         burst_generator.cpp
         burst_menu.cpp
+        calibration_menu.cpp
+        calibration_table.cpp
         charge_test_generator.cpp
         charge_test_menu.cpp
         configuration_menu.cpp

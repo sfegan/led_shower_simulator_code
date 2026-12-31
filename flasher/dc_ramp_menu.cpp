@@ -4,6 +4,7 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "menu.hpp"
+#include "save_popup.hpp"
 #include "pixel_keys.hpp"
 #include "input_menu.hpp"
 #include "dc_ramp_menu.hpp"
@@ -167,6 +168,7 @@ std::vector<SimpleItemValueMenu::MenuItem> DCRampMenu::make_menu_items()
     menu_items.at(MIP_RAMP_HOLD)   = {"h       : Hold time (s)", 5, "5.00"};
     menu_items.at(MIP_RAMP_DOWN)   = {"d       : Ramp-down time (s)", 5, "3.00"};
     menu_items.at(MIP_ENABLE_RAMP) = {"E       : Enable / disable ramp", 4, "off"};
+    menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)        = {"Q       : Exit menu", 0, ""};
     return menu_items;
 }
@@ -266,6 +268,9 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
             configure_ramp();
             enable_ramp_ = true;
             set_enable_ramp_value();
+            break;
+        case 23: /* ctrl-w */
+            save_state_with_popup(*this, this);
             break;
         case 'q':
         case 'Q':

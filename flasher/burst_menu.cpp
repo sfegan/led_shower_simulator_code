@@ -59,6 +59,7 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_DROP_DAC_ENABLE) = {"V       : Disconnect VDIST during trigger", 4, ""};
     menu_items.at(MIP_DELAY)      = {"D       : Delay line, 0 to 255", 3, ""};
     menu_items.at(MIP_RUN)        = {"E       : Start / stop pulses", 4, ""};
+    menu_items.at(MIP_SAVE)       = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)       = {"q       : Stop pulses and exit menu", 0, ""};
     return menu_items;
 }

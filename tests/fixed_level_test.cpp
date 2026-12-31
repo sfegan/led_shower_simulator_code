@@ -23,7 +23,7 @@ int main(){
  {gpio=0; MainMenu m; go(m,"dfLv7\rq"); CHECK((gpio>>16&3)==0&&dac[0]==0);}
  {gpio=0; MainMenu m; keys.clear(); for(char c:std::string("dfLv7\r"))keys.push_back({c,200000}); for(int i=0;i<14;i++)keys.push_back({2,50000}); bool rb=false; try{m.event_loop();}catch(Done&){}catch(Reboot&){rb=true;} CHECK(rb&&(gpio>>16&3)==0);}
  {gpio=0; MainMenu m; int e=early; go(m,"CeVT"); printf("     engineering menu alone adds %d\n",early-e); early=e; go(m,"df"); CHECK((gpio>>16&3)==0);}
- {gpio=0; MainMenu m; go(m,"dft150\rs64\rm100\rqqS\x17 q"); MainMenu n; go(n,"dfL"); CHECK(lit()&&dac[0]==100&&dac[1]==64&&dac[3]==150);}
+ {gpio=0; MainMenu m; go(m,"dft150\rs64\rm100\rL\x17L\x17 qq"); MainMenu n; go(n,"dfL"); CHECK(lit()&&dac[0]==100&&dac[1]==64&&dac[3]==150);}
  {gpio=0; F.assign(F.size(),0xFF); MainMenu m; go(m,"dfm50\rL"); CHECK(lit()&&dac[0]==50); dips=0; dip_watch=true; keys.clear(); for(char c:std::string("dfm50\rL>><v7\r"))keys.push_back({c,200000}); dip_watch=false; struct W{}; gpio=0; MainMenu k; for(int i=0;i<6;i++){} try{ std::deque<Key> all=keys; keys.assign(all.begin(),all.end()); extern bool arm; arm=true; k.event_loop(); }catch(Done&){} CHECK(dips==0&&lit()); }
  CHECK(early==0); CHECK(moved==0); printf("     highest voltage applied %.3f V\n",vmax); CHECK(vmax<=11.5);
  printf("%d failures\n",bad); return bad; }

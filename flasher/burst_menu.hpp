@@ -43,6 +43,7 @@ private:
         MIP_DROP_DAC_ENABLE,
         MIP_DELAY,
         MIP_RUN,
+        MIP_SAVE,
         MIP_EXIT,
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST
     };

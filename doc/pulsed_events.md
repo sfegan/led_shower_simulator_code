@@ -409,6 +409,7 @@ void SingleLEDMenu::start_dispatcher(uint32_t clock_hz, uint64_t min_interval, u
 * The seed is a true random number from the hardware, so each run is different.
 * While running all keys that change settings are refused. This, with the generator having its own
   copy of the settings, is what makes it safe for core 1 to use it without locks.
+* Ctrl-w saves the settings of the menu, using `get_saved_state()`. It is refused while running.
 * Events stop when the menu is left for any reason, including a reboot, since `EventMenu` stops them
   in `event_loop_finishing()`. They continue if the terminal is disconnected.
 

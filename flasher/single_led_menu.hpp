@@ -38,6 +38,7 @@ private:
         MIP_TIMING_MODE,
         MIP_FREQUENCY,
         MIP_RUN,
+        MIP_SAVE,
         MIP_EXIT,
         MIP_NUM_ITEMS // MUST BE LAST ITEM IN LIST
     };

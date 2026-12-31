@@ -44,7 +44,8 @@ MainMenu::MainMenu():
         {'E', "Engineering menu", &engineering_menu_},
         {'S', "SPI test menu", &spi_test_menu_},
         {'H', "Charge and hold test", &charge_test_menu_},
-        {'D', "DC star mode calibration", &dc_calibration_menu_}}),
+        {'D', "DC star mode calibration", &dc_calibration_menu_},
+        {'C', "Calibration coefficients", &calibration_menu_}}),
     dc_star_menu_("DC star mode", {
         {'f', "Single channel fixed level", &dc_level_menu_},
         {'r', "Single channel ramp", &dc_ramp_menu_}}),
@@ -52,13 +53,13 @@ MainMenu::MainMenu():
         {'1', "Single LED events", &single_led_menu_},
         {'2', "Two LED events", &two_led_menu_},
         {'M', "Cosmic rays and muons", &muon_menu_},
-        {'B', "Burst pulse mode", &burst_menu_}}),
-    configuration_menu_(*this)
+        {'B', "Burst pulse mode", &burst_menu_}})
 {
     timer_interval_us_ = 1000000; // 1Hz
     add_saved_state_supplier(&configuration_menu_);
     add_saved_state_supplier(&charge_test_menu_);
     add_saved_state_supplier(&dc_calibration_menu_);
+    add_saved_state_supplier(&calibration_menu_);
     add_saved_state_supplier(&dc_level_menu_);
     add_saved_state_supplier(&dc_ramp_menu_);
     add_saved_state_supplier(&single_led_menu_);

@@ -10,6 +10,7 @@
 #include "event_menu.hpp"
 #include "input_menu.hpp"
 #include "popup_menu.hpp"
+#include "save_popup.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -174,7 +175,12 @@ bool EventMenu::process_key_press(int key, int key_count, int& return_code,
         return true;
     }
 
-    // Settings cannot be changed while events are being generated
+    if(key == 23 /* ctrl-w */ and not running_) {
+        save_state_with_popup(*this, this);
+        return true;
+    }
+
+    // Settings cannot be changed, or saved, while events are being generated
     KeyResult result = running_ ? KEY_REFUSED : process_setting_key(key, key_count);
 
     if(result == KEY_UNKNOWN) {

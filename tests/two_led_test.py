@@ -103,13 +103,15 @@ ck('neighbors: %d events, %d pairs' % (len(ev), len({frozenset(f[0] for f in e) 
    len(ev) > 200 and all(len(e) == 2 and adjacent(e[0][0], e[1][0]) for e in ev))
 
 # Settings are kept, and times can be changed
+ck('saved from this menu', 'saved to flash' in shown(t, '\x17', 0.4))
+t.pump(2.2)
 t.key('q')
 t.key('q')
 text = shown(t, 'S', 0.3)
 ck('settings menu', '50.000' in text and '10.000' in text)
 t.typ('s5\rt.01\r')
 t.pump(0.8)  # Refused value is shown as cancelled
-ck('saved from settings menu', 'Settings saved' in shown(t, '\x17', 0.4))
+ck('saved from settings menu', 'saved to flash' in shown(t, '\x17', 0.4))
 t.pump(2.2)
 t.key('q', 0.3)
 t.key('p', 0.3)

@@ -8,6 +8,7 @@ add_library(menu_common INTERFACE)
 
 target_sources(menu_common INTERFACE
         ${CMAKE_CURRENT_LIST_DIR}/build_date.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/ignore_input_popup.cpp
         ${CMAKE_CURRENT_LIST_DIR}/input_menu.cpp
         ${CMAKE_CURRENT_LIST_DIR}/menu.cpp
         ${CMAKE_CURRENT_LIST_DIR}/menu_event_loop.cpp

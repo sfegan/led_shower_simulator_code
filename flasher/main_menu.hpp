@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "calibration_menu.hpp"
 #include "charge_test_menu.hpp"
 #include "configuration_menu.hpp"
 #include "dc_calibration_menu.hpp"
@@ -52,6 +53,7 @@ private:
     SPItestMenu spi_test_menu_;
     ChargeTestMenu charge_test_menu_;
     DCCalibrationMenu dc_calibration_menu_;
+    CalibrationMenu calibration_menu_;
     SubMenu board_test_menu_;
 
     // DC star mode

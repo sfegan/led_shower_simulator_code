@@ -13,10 +13,22 @@
 
 #include "menu.hpp"
 #include "build_date.hpp"
+#include "ignore_input_popup.hpp"
 #include "reboot_menu.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
+}
+
+absolute_time_t Menu::last_ignore_key_time_ = {};
+bool Menu::ignore_key_pressed_ = false;
+
+bool Menu::is_end_of_ignored_line(int key, absolute_time_t key_time)
+{
+    // Long enough for the rest of a paste to arrive, but not for a key to be pressed
+    static const int64_t max_delay = 100000; /* 100ms */
+    return (key == '\r' or key == '\n') and ignore_key_pressed_
+        and absolute_time_diff_us(last_ignore_key_time_, key_time) < max_delay;
 }
 
 int Menu::event_loop(bool enable_escape_sequences, bool enable_reboot)
@@ -53,6 +65,13 @@ int Menu::event_loop(bool enable_escape_sequences, bool enable_reboot)
             was_connected = true;
             int key = getchar_timeout_us(timer_delay);
             absolute_time_t key_time = get_absolute_time();
+            const bool takes_all_keys = this->takes_all_keys();
+            if(key == IGNORE_INPUT_KEY) {
+                last_ignore_key_time_ = key_time;
+                ignore_key_pressed_ = true;
+            } else if(not takes_all_keys and is_end_of_ignored_line(key, key_time)) {
+                key = -1;
+            }
             if(absolute_time_diff_us(last_key_time, key_time)>multi_keypress_timeout) {
                 last_key = -1;
                 key_count = 0;
@@ -144,7 +163,14 @@ int Menu::event_loop(bool enable_escape_sequences, bool enable_reboot)
                 } else if(enable_escape_sequences and key == '\033') {
                     // Do no reset last_key and key_count here !!
                     escape_sequence.push_back(key);
-                } else if(key == '\014') {
+                } else if(key == IGNORE_INPUT_KEY and not takes_all_keys) {
+                    last_key = -1;
+                    key_count = 0;
+                    IgnoreInputPopup popup(this);
+                    popup.event_loop(/* enable_esc= */ false, /* enable_reboot= */ false);
+                    this->redraw();
+                    sent_request_window_size = false;
+                } else if(key == '\014' and not takes_all_keys) {
                     last_key = -1;
                     key_count = 0;
                     if(enable_escape_sequences) {
