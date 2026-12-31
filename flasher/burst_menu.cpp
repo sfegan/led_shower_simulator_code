@@ -146,22 +146,18 @@ EventMenu::KeyResult BurstMenu::process_setting_key(int key, int key_count)
         increase_value_in_range(settings_.intensity, max_main_dac(), step, key_count==1);
         return KEY_ACCEPTED;
     case 'm':
-    case 'M':
         InplaceInputMenu::input_value_in_range(settings_.intensity, 0, max_main_dac(),
             this, MIP_INTENSITY, 3);
         return KEY_ACCEPTED;
     case 'x':
-    case 'X':
         InplaceInputMenu::input_value_in_range(settings_.trigger_time_ns, MIN_TRIGGER_TIME,
             MAX_TRIGGER_TIME, this, MIP_TRIGGER, 6);
         return KEY_ACCEPTED;
     case 'n':
-    case 'N':
         InplaceInputMenu::input_value_in_range(settings_.num_pulses, 0, MAX_PULSES,
             this, MIP_NUM_PULSES, 9);
         return KEY_ACCEPTED;
     case 'p':
-    case 'P':
         {
             // The frequency is what is kept, and the period shown is calculated from it
             const uint32_t clock_hz = EventPlayer::clock_hz();

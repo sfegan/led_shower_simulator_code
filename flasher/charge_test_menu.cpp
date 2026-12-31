@@ -189,7 +189,7 @@ void ChargeTestMenu::event_loop_finishing(int& return_code)
 bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
 {
-    if(key == 'q' or key == 'Q') {
+    if(key == 'q') {
         return_code = 0;
         return false;
     }
@@ -224,7 +224,7 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
     }
 
     // Refuse to change settings that are not used
-    static const std::string scan_keys = "kKnNrR";
+    static const std::string scan_keys = "knr";
     if(settings_.hold_mode == HoldMode::FIXED and key > 0 and key < 128
             and scan_keys.find(char(key)) != std::string::npos) {
         if(key_count == 1) {
@@ -245,28 +245,22 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
         increase_value_in_range(settings_.intensity, max_main, step, key_count==1);
         break;
     case 'm':
-    case 'M':
         InplaceInputMenu::input_value_in_range(settings_.intensity, 0, max_main,
             this, MIP_INTENSITY, 3);
         break;
     case 's':
-    case 'S':
         InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, MIP_DACS);
         break;
     case 't':
-    case 'T':
         InplaceInputMenu::input_value_in_range(trim_, 0, 255, this, MIP_DACS);
         break;
     case 'c':
-    case 'C':
         input(settings_.charge_time_us, MIN_SHORT_TIME, MAX_SHORT_TIME, MIP_CHARGE);
         break;
     case 'h':
-    case 'H':
         input(settings_.hold_time_ms, MIN_LONG_TIME, MAX_LONG_TIME, MIP_HOLD);
         break;
     case 'g':
-    case 'G':
         switch(settings_.hold_mode) {
         case HoldMode::FIXED: settings_.hold_mode = HoldMode::SCAN;        break;
         case HoldMode::SCAN:  settings_.hold_mode = HoldMode::INTERLEAVED; break;
@@ -274,30 +268,24 @@ bool ChargeTestMenu::process_key_press(int key, int key_count, int& return_code,
         }
         break;
     case 'k':
-    case 'K':
         input(settings_.last_hold_time_ms, MIN_LONG_TIME, MAX_LONG_TIME, MIP_LAST_HOLD);
         break;
     case 'n':
-    case 'N':
         InplaceInputMenu::input_value_in_range(settings_.num_hold_times, 2, MAX_HOLD_TIMES,
             this, MIP_SCAN_STEPS, 3);
         break;
     case 'r':
-    case 'R':
         InplaceInputMenu::input_value_in_range(settings_.num_repeats, 1, MAX_REPEATS,
             this, MIP_SCAN_STEPS, 4);
         break;
     case 'l':
-    case 'L':
         InplaceInputMenu::input_frequency_in_range(settings_.logger_frequency, 0,
             MAX_LOGGER_FREQUENCY, this, MIP_LOGGER, 10);
         break;
     case 'x':
-    case 'X':
         input(settings_.trigger_time_us, MIN_SHORT_TIME, MAX_SHORT_TIME, MIP_TRIGGER);
         break;
     case 'o':
-    case 'O':
         input(settings_.wait_time_ms, MIN_LONG_TIME, MAX_LONG_TIME, MIP_WAIT);
         break;
     default:

@@ -160,11 +160,9 @@ bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
         change_dacs(main_, scale_, trim_ < 255 ? std::min(trim_+step, 255) : 256);
         break;
     case 'z':
-    case 'Z':
         change_dacs(0, scale_, trim_);
         break;
     case 'm':
-    case 'M':
         {
             int value = main_;
             if(InplaceInputMenu::input_value_in_range(value, 0, 255, this, MIP_MAIN)) {
@@ -173,7 +171,6 @@ bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
         }
         break;
     case 's':
-    case 'S':
         {
             int value = scale_;
             if(InplaceInputMenu::input_value_in_range(value, 0, 255, this, MIP_SCALE)) {
@@ -182,7 +179,6 @@ bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
         }
         break;
     case 't':
-    case 'T':
         {
             int value = trim_;
             if(InplaceInputMenu::input_value_in_range(value, 0, 255, this, MIP_TRIM)) {
@@ -191,7 +187,6 @@ bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
         }
         break;
     case 'v':
-    case 'V':
         {
             // Accept only what can be reached without changing SCALE and TRIM
             float value = 0;
@@ -208,7 +203,6 @@ bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
             }
         }
         break;
-    case 'l':
     case 'L':
         set_light(!light_);
         break;
@@ -220,7 +214,6 @@ bool DCLevelMenu::process_key_press(int key, int key_count, int& return_code,
         }
         return true;
     case 'q':
-    case 'Q':
         return_code = 0;
         return false;
     default:

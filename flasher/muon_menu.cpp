@@ -164,19 +164,15 @@ EventMenu::KeyResult MuonMenu::process_setting_key(int key, int key_count)
     const int step = key_count >= 15 ? 5 : 1;
     switch(key) {
     case 'c':
-    case 'C':
         input_rate(settings_.cosmic_rate, max_cosmic_rate(), MIP_COSMIC_RATE);
         return KEY_ACCEPTED;
     case 'u':
-    case 'U':
         input_rate(settings_.muon_rate, max_muon_rate(), MIP_MUON_RATE);
         return KEY_ACCEPTED;
     case 'p':
-    case 'P':
         settings_.random_center = not settings_.random_center;
         return KEY_ACCEPTED;
     case 'o':
-    case 'O':
         settings_.diameter += 2;
         if(settings_.diameter > MAX_DIAMETER) {
             settings_.diameter = MIN_DIAMETER;
@@ -189,18 +185,14 @@ EventMenu::KeyResult MuonMenu::process_setting_key(int key, int key_count)
         increase_value_in_range(settings_.intensity, max_main_dac(), step, key_count==1);
         return KEY_ACCEPTED;
     case 'm':
-    case 'M':
         InplaceInputMenu::input_value_in_range(settings_.intensity, 0, max_main_dac(),
             this, MIP_INTENSITY, 3);
         return KEY_ACCEPTED;
     case 'g':
-    case 'G':
         settings_.gradient = not settings_.gradient;
         return KEY_ACCEPTED;
     case 's':
-    case 'S':
     case 't':
-    case 'T':
         return KEY_UNKNOWN; // Common to all types of event
     default:
         return KEY_REFUSED; // In particular those for the common frequency

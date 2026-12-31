@@ -9,7 +9,7 @@
 class SubMenu: public SimpleItemValueMenu {
 public:
     struct Entry {
-        char key;                // If lower case then upper case works also
+        char key;                // Upper and lower case are different
         std::string description;
         Menu* menu;              // Not owned by this menu
     };

@@ -284,7 +284,6 @@ bool EngineeringMenu::process_key_press(int key, int key_count, int& return_code
         set_measured_temp_value(true);
         break;
     case 'q':
-    case 'Q':
         return_code = 0;
         return false;
 

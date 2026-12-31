@@ -54,7 +54,7 @@ namespace {
             } else if(key == IGNORE_INPUT_KEY) {
                 receiving_ = true;
                 draw_message();
-            } else if(key == 'q' or key == 'Q' or key == 27 /* Esc */ or key == 3 /* Ctrl-c */) {
+            } else if(key == 'q' or key == 27 /* Esc */ or key == 3 /* Ctrl-c */) {
                 return_code = 0;
                 return false;
             }
@@ -212,14 +212,11 @@ bool CalibrationMenu::process_key_press(int key, int key_count, int& return_code
 
     switch(key) {
     case 'd':
-    case 'D':
         change_coefficient(Coefficient::DELAY_OFFSET, MIP_DELAY_OFFSET);
         break;
-    case 'u':
     case 'U':
         upload_file();
         break;
-    case 'x':
     case 'X':
         export_file(Coefficient::DELAY_OFFSET);
         break;
@@ -229,7 +226,6 @@ bool CalibrationMenu::process_key_press(int key, int key_count, int& return_code
         }
         break;
     case 'q':
-    case 'Q':
         return_code = 0;
         return false;
     default:

@@ -121,7 +121,6 @@ EventMenu::KeyResult SingleLEDMenu::process_setting_key(int key, int key_count)
     int step = key_count >= 15 ? 5 : 1;
     switch(key) {
     case 'p':
-    case 'P':
         switch(settings_.pixel_mode) {
         case PixelMode::FIXED:  settings_.pixel_mode = PixelMode::RANDOM;   break;
         case PixelMode::RANDOM: settings_.pixel_mode = PixelMode::SEQUENCE; break;
@@ -129,13 +128,11 @@ EventMenu::KeyResult SingleLEDMenu::process_setting_key(int key, int key_count)
         }
         return KEY_ACCEPTED;
     case 'i':
-    case 'I':
         settings_.random_intensity = !settings_.random_intensity;
         return KEY_ACCEPTED;
     case '<':
     case '>':
     case 'm':
-    case 'M':
         if(settings_.random_intensity) {
             return KEY_REFUSED;
         }
@@ -149,7 +146,6 @@ EventMenu::KeyResult SingleLEDMenu::process_setting_key(int key, int key_count)
         }
         return KEY_ACCEPTED;
     case 'a':
-    case 'A':
         if(not settings_.random_intensity) {
             return KEY_REFUSED;
         }
@@ -157,7 +153,6 @@ EventMenu::KeyResult SingleLEDMenu::process_setting_key(int key, int key_count)
             settings_.max_intensity, this, MIP_INTENSITY_RANGE, 3);
         return KEY_ACCEPTED;
     case 'b':
-    case 'B':
         if(not settings_.random_intensity) {
             return KEY_REFUSED;
         }

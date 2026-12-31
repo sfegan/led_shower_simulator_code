@@ -78,25 +78,22 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
 {
     switch(key) {
-    case 'C': // Upper case only, so that it must be deliberate
+    case 'C':
         board_test_menu_.event_loop();
         this->redraw();
         break;
-    case 'D':
     case 'd':
         dc_star_menu_.event_loop();
         this->redraw();
         break;
-    case 'P':
     case 'p':
         pulsed_menu_.event_loop();
         this->redraw();
         break;
-    case 'S': // Upper case only, as for the test menus
+    case 'S':
         configuration_menu_.event_loop();
         this->redraw();
         break;
-    case 'I':
     case 'i':
         {
             board::reset();

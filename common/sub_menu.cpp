@@ -1,5 +1,3 @@
-#include <cctype>
-
 #include "build_date.hpp"
 #include "sub_menu.hpp"
 
@@ -36,15 +34,14 @@ bool SubMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters,
     absolute_time_t& next_timer)
 {
-    int lower_key = (key >= 'A' and key <= 'Z') ? std::tolower(key) : key;
     for(const auto& entry : entries_) {
-        if(key == entry.key or lower_key == entry.key) {
+        if(key == entry.key) {
             entry.menu->event_loop();
             this->redraw();
             return true;
         }
     }
-    if(lower_key == 'q') {
+    if(key == 'q') {
         return_code = 0;
         return false;
     }

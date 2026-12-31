@@ -169,7 +169,7 @@ std::vector<SimpleItemValueMenu::MenuItem> DCRampMenu::make_menu_items()
     menu_items.at(MIP_RAMP_DOWN)   = {"d       : Ramp-down time (s)", 5, "3.00"};
     menu_items.at(MIP_ENABLE_RAMP) = {"E       : Enable / disable ramp", 4, "off"};
     menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
-    menu_items.at(MIP_EXIT)        = {"Q       : Exit menu", 0, ""};
+    menu_items.at(MIP_EXIT)        = {"q       : Exit menu", 0, ""};
     return menu_items;
 }
 
@@ -207,7 +207,7 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
             case 'E':
                 stop_ramp();
                 break;
-            case 'Q':
+            case 'q':
                 stop_ramp(false);
                 return_code = 0;
                 return false;
@@ -231,7 +231,6 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
             increase_value_in_range(scale_, 255, (key_count >= 15 ? 5 : 1), key_count==1);
             set_scale_value();
             break;
-        case 'S':
         case 's':
             InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, MIP_SCALE_DAC);
             set_scale_value();
@@ -244,22 +243,18 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
             increase_value_in_range(offset_, 255, (key_count >= 15 ? 5 : 1), key_count==1);
             set_offset_value();
             break;
-        case 'O':
         case 'o':
             InplaceInputMenu::input_value_in_range(offset_, 0, 255, this, MIP_TRIM_DAC);
             set_offset_value();
             break;
-        case 'U':
         case 'u':
             InplaceInputMenu::input_value_in_range(ramp_up_time_, MIN_RAMP_TIME, MAX_RAMP_TIME, this, MIP_RAMP_UP, 5);
             set_ramp_up_time_value();
             break;
-        case 'H':
         case 'h':
             InplaceInputMenu::input_value_in_range(ramp_hold_time_, 0.0f, MAX_RAMP_TIME, this, MIP_RAMP_HOLD, 5);
             set_ramp_hold_time_value();
             break;
-        case 'D':
         case 'd':
             InplaceInputMenu::input_value_in_range(ramp_down_time_, MIN_RAMP_TIME, MAX_RAMP_TIME, this, MIP_RAMP_DOWN, 5);
             set_ramp_down_time_value();
@@ -273,7 +268,6 @@ bool DCRampMenu::process_key_press(int key, int key_count, int& return_code,
             save_state_with_popup(*this, this);
             break;
         case 'q':
-        case 'Q':
             return_code = 0;
             return false;
 

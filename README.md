@@ -119,7 +119,8 @@ screen /dev/tty.usbmodem*
 ```
 
 The menu adapts to the size of the terminal window. Press Ctrl-l to redraw it.
-Keys are case sensitive in places, as shown in the menus.
+**Upper and lower case keys are different**, and only those shown in the menus are accepted. No menu
+uses the key that opens it, so nothing is changed by pressing that twice.
 
 **`$` makes any menu ignore all input until the next `$`**, and shows a message to say so. Files
 of calibration coefficients start and end with it, so nothing happens if one is pasted into the

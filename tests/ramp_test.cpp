@@ -8,7 +8,7 @@ int dac[4]={90,90,90,90}; double vmax=0; int starts=0,early=0,stale=0,maxv=0;
 void setg(uint32_t g){ bool e=g>>16&1,e0=gpio>>16&1,t=g>>17&1,t0=gpio>>17&1; if(g>>26&1)dac[g>>27&3]=g&255; if(e&&!e0){starts++; if(!t)early++; if(dac[0])stale++;} if(e&&t){maxv=std::max(maxv,dac[0]);vmax=std::max(vmax,10.0*(dac[0]*dac[1]/65536.0+dac[3]/256.0));} gpio=g;}
 int main(){ int bad=0; for(const char*n:{"stop","quit","reboot","natural end"}){ starts=early=stale=maxv=0; keys.clear(); std::string k=n; MainMenu m;
   for(char c:std::string("drs200\ro17\ru1\rh1\rd1\rE"))keys.push_back({(unsigned char)c,200000}); keys.push_back({'x',1500000});
-  if(k=="stop")keys.push_back({'E',9}); if(k=="quit")keys.push_back({'Q',9}); if(k=="reboot")for(int i=0;i<14;i++)keys.push_back({2,50000}); if(k=="natural end")keys.push_back({'x',4000000});
+  if(k=="stop")keys.push_back({'E',9}); if(k=="quit")keys.push_back({'q',9}); if(k=="reboot")for(int i=0;i<14;i++)keys.push_back({2,50000}); if(k=="natural end")keys.push_back({'x',4000000});
   if(k!="reboot"){ if(k=="quit")keys.push_back({'r',200000}); keys.push_back({'E',300000}); keys.push_back({'E',300000}); keys.push_back({' ',200000}); }
   try{m.event_loop();}catch(Done&){}catch(Reboot&){}
   bool ok=!early&&!stale&&dac[0]==0&&(gpio&0x3FFFF)==0&&maxv==255&&dac[1]==200&&dac[3]==17; bad+=!ok;

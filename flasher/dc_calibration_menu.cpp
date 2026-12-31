@@ -240,7 +240,7 @@ void DCCalibrationMenu::change_float_setting(float& setting, float min, float ma
 bool DCCalibrationMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
 {
-    if(key == 'q' or key == 'Q') {
+    if(key == 'q') {
         return_code = 0;
         return false;
     }
@@ -264,19 +264,15 @@ bool DCCalibrationMenu::process_key_press(int key, int key_count, int& return_co
 
     switch(key) {
     case 's':
-    case 'S':
         InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, MIP_SCALE);
         break;
     case 't':
-    case 'T':
         InplaceInputMenu::input_value_in_range(trim_, 0, 255, this, MIP_TRIM);
         break;
     case 'n':
-    case 'N':
         InplaceInputMenu::input_value_in_range(increment_, 1, 255, this, MIP_INCREMENT);
         break;
     case 'h':
-    case 'H':
         change_float_setting(on_time_, MIN_TIME, MAX_TIME, MIP_ON_TIME);
         if(num_logger_pulses_ > max_logger_pulses()) {
             beep(); // There is no longer time for them all
@@ -284,16 +280,13 @@ bool DCCalibrationMenu::process_key_press(int key, int key_count, int& return_co
         }
         break;
     case 'o':
-    case 'O':
         change_float_setting(off_time_, MIN_TIME, MAX_TIME, MIP_OFF_TIME);
         break;
     case 'l':
-    case 'L':
         InplaceInputMenu::input_value_in_range(num_logger_pulses_, 0, max_logger_pulses(),
             this, MIP_LOGGER, 3);
         break;
     case 'f':
-    case 'F':
         flash_ = !flash_;
         break;
     case 'E':

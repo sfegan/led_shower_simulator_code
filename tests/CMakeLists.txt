@@ -27,7 +27,7 @@ target_link_options(firmware PUBLIC -fsanitize=address,undefined)
 
 foreach(TEST board ramp fixed_level storage_and_input calibration_scan pixel_keys
         event_sequence two_led_generator charge_test burst muon_generator
-        calibration)
+        calibration menu_keys)
     add_executable(${TEST}_test ${TEST}_test.cpp)
     target_link_libraries(${TEST}_test firmware)
     add_test(NAME ${TEST} COMMAND ${TEST}_test)

@@ -84,12 +84,10 @@ bool ConfigurationMenu::process_key_press(int key, int key_count, int& return_co
     float reference = board::dac_reference();
     switch(key) {
     case 'v':
-    case 'V':
         board::set_version(board::version() == board::Version::FULL_256
             ? board::Version::PROTOTYPE_64 : board::Version::FULL_256);
         break;
     case 'r':
-    case 'R':
         InplaceInputMenu::input_value_in_range(reference, MIN_REFERENCE, MAX_REFERENCE,
             this, MIP_REFERENCE, 6);
         break;
@@ -97,26 +95,22 @@ bool ConfigurationMenu::process_key_press(int key, int key_count, int& return_co
         change_time(timings.dac_settle, MIN_TIME, MIP_DAC_SETTLE);
         break;
     case 'c':
-    case 'C':
         change_time(timings.charge, MIN_TIME, MIP_CHARGE);
         break;
     case 'x':
-    case 'X':
         change_time(timings.disconnect, MIN_TIME, MIP_DISCONNECT);
         break;
     case 't':
-    case 'T':
         change_time(timings.trigger, MIN_TRIGGER_TIME, MIP_TRIGGER);
         break;
     case 's':
-    case 'S':
         change_time(timings.delay_settle, MIN_TIME, MIP_DELAY_SETTLE);
         break;
     case 'D':
         timings = board::EventTimings();
         reference = board::DEFAULT_DAC_REFERENCE;
         break;
-    case 'P': // Upper case only, as for the test menus
+    case 'P':
         calibration_menu_.event_loop();
         this->redraw();
         return true;
@@ -124,7 +118,6 @@ bool ConfigurationMenu::process_key_press(int key, int key_count, int& return_co
         save_state_with_popup(*this, this);
         return true;
     case 'q':
-    case 'Q':
         return_code = 0;
         return false;
     default:

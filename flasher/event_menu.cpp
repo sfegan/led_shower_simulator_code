@@ -160,7 +160,7 @@ void EventMenu::event_loop_finishing(int& return_code)
 bool EventMenu::process_key_press(int key, int key_count, int& return_code,
     const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer)
 {
-    if(key == 'q' or key == 'Q') {
+    if(key == 'q') {
         return_code = 0;
         return false;
     }
@@ -187,27 +187,21 @@ bool EventMenu::process_key_press(int key, int key_count, int& return_code,
         result = KEY_ACCEPTED;
         switch(key) {
         case 's':
-        case 'S':
             InplaceInputMenu::input_value_in_range(scale_, 0, 255, this, common_items_.scale);
             break;
         case 't':
-        case 'T':
             InplaceInputMenu::input_value_in_range(trim_, 0, 255, this, common_items_.trim);
             break;
         case 'd':
-        case 'D':
             poisson_ = !poisson_;
             break;
         case '+':
-        case '=':
             change_frequency(true, key_count > 10);
             break;
         case '-':
-        case '_':
             change_frequency(false, key_count > 10);
             break;
         case 'f':
-        case 'F':
             InplaceInputMenu::input_frequency_in_range(frequency_, MIN_FREQUENCY,
                 float(max_rate()), this, common_items_.frequency, 10);
             break;

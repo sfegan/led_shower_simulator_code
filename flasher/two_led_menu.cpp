@@ -238,7 +238,6 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
         iled_ = 1 - iled_;
         return KEY_ACCEPTED;
     case 'p':
-    case 'P':
         switch(led().pixel_mode) {
         case PixelMode::FIXED:  led().pixel_mode = PixelMode::RANDOM;   break;
         case PixelMode::RANDOM: led().pixel_mode = PixelMode::SEQUENCE; break;
@@ -249,7 +248,6 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
         }
         return KEY_ACCEPTED;
     case 'i':
-    case 'I':
         switch(led().intensity_mode) {
         case IntensityMode::FIXED:
             led().intensity_mode = IntensityMode::RANDOM;
@@ -265,7 +263,6 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
     case '<':
     case '>':
     case 'm':
-    case 'M':
         if(not fixed_intensity) {
             return KEY_REFUSED;
         }
@@ -281,7 +278,6 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
         }
         return KEY_ACCEPTED;
     case 'a':
-    case 'A':
         if(not random_intensity) {
             return KEY_REFUSED;
         }
@@ -289,7 +285,6 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
             this, MIP_INTENSITY_RANGE, 3);
         return KEY_ACCEPTED;
     case 'b':
-    case 'B':
         if(not random_intensity) {
             return KEY_REFUSED;
         }
@@ -297,25 +292,21 @@ EventMenu::KeyResult TwoLEDMenu::process_setting_key(int key, int key_count)
             max_main_dac(), this, MIP_INTENSITY_RANGE, 3);
         return KEY_ACCEPTED;
     case 'y':
-    case 'Y':
         settings_.random_delay = not settings_.random_delay;
         return KEY_ACCEPTED;
     case 'l':
-    case 'L':
         if(settings_.random_delay) {
             return KEY_REFUSED;
         }
         change_delay(settings_.delay, 0, 255, MIP_DELAY);
         return KEY_ACCEPTED;
     case 'j':
-    case 'J':
         if(not settings_.random_delay) {
             return KEY_REFUSED;
         }
         change_delay(settings_.min_delay, 0, settings_.max_delay, MIP_DELAY_RANGE);
         return KEY_ACCEPTED;
     case 'k':
-    case 'K':
         if(not settings_.random_delay) {
             return KEY_REFUSED;
         }
