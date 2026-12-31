@@ -23,7 +23,7 @@ struct Board{ uint32_t g=0; double t=0; int dac=0; double dac_t=-1e9; int dl[256
   if(b(d,20)){ if(b(n,20)){if(t-addr_t<50*ns||b(n,18))fail("E setup");sh[px]=dl[px];}else{if(t-clk_t<30*ns)fail("E hold");dl[px]=sh[px]&255;dl_t[px]=t;} e_t=t; }
   if(b(d,18)){ if(b(n,18)){if(t-data_s<30*ns)fail("D setup");if(t-clk_t<50*ns)fail("clk low");if(b(n,20))sh[px]=(sh[px]<<1|b(n,19));}else if(t-clk_t<50*ns)fail("clk high"); if(b(d,19))fail("data with clk"); clk_t=t; }
   if(b(d,19))data_s=t;
-  if(b(d,17)){ if(b(n,17)){ if(t-dis_t<500*ns)fail("trigger before disconnected"); if(b(n,16))fail("DC"); Out o{t,{},0}; for(int i=0;i<256;i++)if(charged[i]){if(t-dl_t[i]<50000*ns)fail("delay settle");o.px[i]={(int)cc_int[i],dl[i]};charged[i]=false;} out.push_back(o);trig_t=t;} else {if(t-trig_t<150*ns)fail("trigger width");trig_lo=t;} }
+  if(b(d,17)){ if(b(n,17)){ if(t-dis_t<500*ns)fail("trigger before disconnected"); if(b(n,16))fail("DC"); Out o{t,{},0}; for(int i=0;i<256;i++)if(charged[i]){if(t-dl_t[i]<50000*ns)fail("delay settle");o.px[i]={(int)cc_int[i],dl[i]};charged[i]=false;} out.push_back(o);trig_t=t;} else {if(t-trig_t<99*ns)fail("trigger width");trig_lo=t;} }
   g=n; }
  double data_s=-1e9;
 };

@@ -301,7 +301,7 @@ A random mixture of two types of event, each with its own average rate:
 
 ### Burst pulse mode
 
-Flashes one pixel periodically at up to 4.2 MHz, or more with a shorter trigger, for example to test the dead time and
+Flashes one pixel periodically at up to 7.1 MHz, for example to test the dead time and
 buffers of a camera. This is much faster than single LED events, as the pixel stays
 connected to `VDIST` and charges again as soon as each trigger ends.
 
@@ -309,7 +309,7 @@ connected to `VDIST` and charges again as soon as each trigger ends.
 |---|---|
 | Cursors | Select pixel |
 | `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
-| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger in the settings menu: 4.2 MHz with 200 ns, the default, and 7.1 MHz with 100 ns |
+| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger in the settings menu: 7.1 MHz with 100 ns, the default |
 | `p` | Period, as an alternative to the frequency. Add `m`, `u` or `n` for ms, µs or ns, for example `10u`. It is rounded to a whole number of clock cycles, and the value shown is exact |
 | `n` | Number of pulses, after which it stops, or 0 to continue until stopped |
 | `V` | Experimental: disconnect the pixel from `VDIST` while the trigger is on |
@@ -324,8 +324,8 @@ Things to know, all from a simple simulation that must be checked on the board:
 
   | Trigger | Full size up to | Half size at | Maximum |
   |---|---|---|---|
+  | 100 ns (default) | 1.9 MHz | 4.2 MHz | 7.1 MHz |
   | 200 ns | 1.6 MHz | 2.9 MHz | 4.2 MHz |
-  | 100 ns | 1.9 MHz | 4.2 MHz | 7.1 MHz |
 * Above about 8 MHz there may be one longer interval in every 1023 pulses, when the DMA
   goes on to the next buffer. This is not counted as a gap.
 * The first flash is a few percent brighter than the rest.
@@ -640,7 +640,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] Logger output: `G` in the engineering menu, then a calibration scan with the
       logger set to 3. 3.3 V pulses of 10 ms on GPIO 22, evenly spaced in each step
 - [ ] Event timing on a scope, with single LED events at 1 kHz. GPIO 16 (charge) is
-      high for 1 µs, ending 0.6 µs before GPIO 17 (trigger), which is high for 0.2 µs
+      high for 1 µs, ending 0.6 µs before GPIO 17 (trigger), which is high for 0.1 µs
 - [ ] Number of events shown after stopping is the same as that counted by a scope or counter
       on GPIO 17. There is one more trigger before starting, and one after stopping, with
       nothing charged
@@ -657,10 +657,10 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] First flashes: one fixed pixel at 100 Hz
 - [ ] Shorten the times in the settings menu if possible: DAC settling, charging and
       disconnecting, and settling of the delay lines (50 µs is their maximum)
-- [ ] Shortest trigger that discharges a pixel completely. The default of 200 ns is twice an estimate
-      that has not been measured. With a photodiode and a bright pixel, reduce the duration of the
+- [ ] Shortest trigger that discharges a pixel completely. The default of 100 ns comes from
+      simulation: 50 ns to empty a pixel whose drivers turn off at the trigger, but those on the board are slower. With a photodiode and a bright pixel, reduce the duration of the
       trigger in the settings menu until the flash changes, or the next flash of the same pixel does.
-      Then make the default about twice that
+      Then change the default if necessary
 - [ ] Charge, discharge and leakage times of pixels, with the charge and hold test
 - [ ] Burst pulse mode: shape of flashes with the two experimental settings. Then keep the
       better, or remove them

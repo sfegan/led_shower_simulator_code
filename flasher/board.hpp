@@ -87,7 +87,7 @@ struct EventTimings {
     uint32_t dac_settle   = 2000;   // * DAC (100ns) and two op-amps
     uint32_t charge       = 1000;   // * Drivers turn on in 0.3us, then pixel charges
     uint32_t disconnect   = 600;    // * Drivers turn off in 0.3 to 0.5us
-    uint32_t trigger      = 200;    // DS1124 needs 40ns, pixel discharges in 100ns
+    uint32_t trigger      = 100;    // * DS1124 needs 40ns, pixel discharges in about 50ns
     uint32_t delay_settle = 50000;  // DS1124 maximum after a change in delay
 };
 

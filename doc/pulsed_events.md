@@ -109,7 +109,7 @@ default times in the settings menu:
 | 4. Select pixel | address | 0.1 µs | For each pixel |
 | 5. Charge it | address, `DAC_E` | 1.0 µs | For each pixel |
 | 6. Disconnect it | address | 0.6 µs | For each pixel |
-| 7. Trigger | `TRIG` | 0.2 µs | Once, for all pixels |
+| 7. Trigger | `TRIG` | 0.1 µs | Once, for all pixels |
 | 8. Recover | all low | 0.1 µs | Once |
 
 If there are several pixels then steps 4 to 6 are repeated, and the DAC is set and settles before
@@ -141,14 +141,14 @@ times on a Pico 2 there are 44 steps, so 88 words. Times are since the start of 
 
 | Step | Word 1: pins | Word 2 | Lasts (µs) | Starts at (µs) | What happens |
 |---|---|---|---|---|---|
-| 0 | `0x00000064` | 11 | 0.1 | 0.3 | Put 100 on the DAC bus |
-| 1 | `0x04000064` | 11 | 0.1 | 0.4 | `DAC_WR` on, so the DAC takes this value |
-| 2 | `0x00000064` | 11 | 0.1 | 0.5 | `DAC_WR` off |
-| 3 | `0x00008700` | 6 | 0.07 | 0.6 | Select `H9`, to program its delay line |
-| 4 | `0x00108700` | 6 | 0.07 | 0.67 | Enable its delay line |
-| 5 to 28 | various | 6 | 1.6 in all | 0.73 | Send the 8 bits of the value 40, with 3 steps for each |
-| 29, 30 | `0x00108700`, `0x00008700` | 6 | 0.13 in all | 2.33 | Enable off, which stores the value |
-| **31** | `0x00000000` | **148771** | **991.8** | 2.47 | **Wait**, while the DAC and delay line settle |
+| 0 | `0x00000064` | 11 | 0.1 | 0.2 | Put 100 on the DAC bus |
+| 1 | `0x04000064` | 11 | 0.1 | 0.3 | `DAC_WR` on, so the DAC takes this value |
+| 2 | `0x00000064` | 11 | 0.1 | 0.4 | `DAC_WR` off |
+| 3 | `0x00008700` | 6 | 0.07 | 0.5 | Select `H9`, to program its delay line |
+| 4 | `0x00108700` | 6 | 0.07 | 0.57 | Enable its delay line |
+| 5 to 28 | various | 6 | 1.6 in all | 0.63 | Send the 8 bits of the value 40, with 3 steps for each |
+| 29, 30 | `0x00108700`, `0x00008700` | 6 | 0.13 in all | 2.23 | Enable off, which stores the value |
+| **31** | `0x00000000` | **148786** | **991.9** | 2.37 | **Wait**, while the DAC and delay line settle |
 | 32 | `0x00007700` | 11 | 0.1 | 994.3 | Select `H8` |
 | 33 | `0x00017700` | 146 | 1.0 | 994.4 | `DAC_E` on: **charge `H8`** |
 | 34 | `0x00007700` | 86 | 0.6 | 995.4 | Disconnect it |
@@ -157,8 +157,8 @@ times on a Pico 2 there are 44 steps, so 88 words. Times are since the start of 
 | 39 | `0x00008700` | 11 | 0.1 | 998.3 | `H9` is selected |
 | 40 | `0x00018700` | 146 | 1.0 | 998.4 | `DAC_E` on: **charge `H9`** |
 | 41 | `0x00008700` | 86 | 0.6 | 999.4 | Disconnect it |
-| **42** | `0x00020000` | 26 | 0.2 | **1000.0** | **`TRIG` on: both pixels flash** |
-| 43 | `0x00000000` | 11 | 0.1 | 1000.2 | `TRIG` off |
+| **42** | `0x00020000` | 11 | 0.1 | **1000.0** | **`TRIG` on: both pixels flash** |
+| 43 | `0x00000000` | 11 | 0.1 | 1000.1 | `TRIG` off |
 
 To read the words:
 
