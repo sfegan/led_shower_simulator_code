@@ -23,7 +23,7 @@ int main(){
  {float x=0;for(auto p:{std::make_pair("2.5M",2.5e6f),std::make_pair("200k",2e5f),std::make_pair("7",7.f),std::make_pair("10m",1e-2f),std::make_pair("10u",1e-5f),std::make_pair("500n",5e-7f)})CHECK(InplaceInputMenu::parse_suffixed_value(p.first,x)&&std::fabs(x/p.second-1)<1e-6);CHECK(!InplaceInputMenu::parse_suffixed_value("k",x)&&!InplaceInputMenu::parse_suffixed_value("",x)&&!InplaceInputMenu::parse_suffixed_value(".m",x));}
  float f=1;int i=1; CHECK(!InplaceInputMenu::parse_value(".",f)); CHECK(!InplaceInputMenu::parse_value("-",i)); CHECK(!InplaceInputMenu::parse_value("99999999999",i)); CHECK(InplaceInputMenu::parse_value("2.5",f)&&f==2.5f);
  { MainMenu m; CHECK(!m.load_state()); 
-   type("drs200\ro17\ru.\ru2.5\rh10\rd1.2\r"); type("Qq"); gpio|=1<<16|1<<17; type("\x17"); type(" "); type("drE"); type(" "); 
+   type("drs200\ro17\ru.\ru2.5\rh10\rd1.2\r"); type("Qq"); gpio|=1<<16|1<<17; type("\x17"); type("S\x17 q"); type("drE"); type(" "); 
    run(m); }
  CHECK(erases==1); CHECK((gpio_at_erase&(3u<<16))==0); CHECK(screen.find("Settings saved to flash")!=std::string::npos);
  auto rec=[&](MainMenu&m){return m.load_state();};

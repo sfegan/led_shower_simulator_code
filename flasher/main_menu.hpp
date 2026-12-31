@@ -38,7 +38,6 @@ private:
         MIP_DC_STAR,
         MIP_PULSED,
         MIP_RESET_BOARD,
-        MIP_SAVE,
         MIP_REBOOT,
 #ifdef FLASHER_EMULATOR
         MIP_QUIT_EMULATOR,

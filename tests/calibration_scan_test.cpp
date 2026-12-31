@@ -30,5 +30,5 @@ int main(){
  {MainMenu m; go(m,"CDl25\rh.4\rn85\rE",4000000); bool ok=S.size()==4; for(auto&x:S)ok&=x.log.size()==10; CHECK(ok);} // reduced to fit
  {MainMenu m; go(m,"CDl3\rl0\rn85\rE",8000000); bool ok=S.size()==4; for(auto&x:S)ok&=x.log.empty(); CHECK(ok);}
  {DCCalibrationMenu m; CHECK(m.set_saved_state({70,140,9,2500,500,1,500,1})); CHECK((m.get_saved_state()==std::vector<int32_t>{70,140,9,2500,500,1,1})); CHECK(!m.set_saved_state({70,140,9,2500,500,1}));}
- {MainMenu m; go(m,"CDs70\rn9\rh2.5\rl4\rfq",0,"q\x17  "); MainMenu n; screen.clear(); go(n,"CDE",12000000); CHECK(S.size()>=4&&S[1].main==9&&S[1].flash>8&&S[1].log.size()==4&&near(S[1].off-S[1].on,2.5));}
+ {MainMenu m; go(m,"CDs70\rn9\rh2.5\rl4\rfq",0,"qS\x17 q"); MainMenu n; screen.clear(); go(n,"CDE",12000000); CHECK(S.size()>=4&&S[1].main==9&&S[1].flash>8&&S[1].log.size()==4&&near(S[1].off-S[1].on,2.5));}
  printf("%d failures\n",bad); return bad;}

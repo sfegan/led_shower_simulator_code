@@ -27,5 +27,5 @@ ck('random intensity: %.3f to %.3f V, mean %.2f'%(min(v),max(v),st.mean(v)),min(
 t.typ('f999999\r'); t.typ('f200000\r')
 for i in range(3): t.key('E',.5); t.key('E',.3)
 ck('log limited',os.path.getsize(B+'.log')<8e6); t.key('E',.5); ck('reboot while running',t.reboot())
-t.key('p',.3); t.key('1',.4); t.key('E',.6); t.key('q',.4); t.key('q',.3); t.out=b''; t.key('\x17',.5); ck('save after running',b'Settings saved' in t.out); t.pump(2.2); t.key('p',.3); t.key('1',.3); t.key('E',.4); os.write(t.fd,b'\x1d'); time.sleep(.3); p,s=os.waitpid(t.pid,0); ck('quit while running, exit 0',s==0)
+t.key('p',.3); t.key('1',.4); t.key('E',.6); t.key('q',.4); t.key('q',.3); t.key('S',.3); t.out=b''; t.key('\x17',.5); ck('save after running',b'Settings saved' in t.out); t.pump(2.2); t.key('q',.3); t.key('p',.3); t.key('1',.3); t.key('E',.4); os.write(t.fd,b'\x1d'); time.sleep(.3); p,s=os.waitpid(t.pid,0); ck('quit while running, exit 0',s==0)
 sys.exit(1 if terminal.failed else 0)

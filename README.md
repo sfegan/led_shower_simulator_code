@@ -132,7 +132,6 @@ Keys are case sensitive in places, as shown in the menus.
 | `d` | DC star mode menu |
 | `p` | Pulsed mode menu |
 | `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
-| Ctrl-w | Save settings to flash |
 | Ctrl-b | Reboot (press and hold). Works in all menus |
 
 The menus are arranged as follows:
@@ -174,7 +173,7 @@ in that direction.
 | `t` | Duration of the trigger |
 | `s` | Time for the DS1124 delay lines to settle after a change |
 | `D` | Restore the default reference voltage and times |
-| Ctrl-w | Save the settings of all menus to flash, as in the main menu |
+| Ctrl-w | Save the settings of all menus to flash |
 
 The times are in microseconds, and are used only in pulsed mode. The defaults are
 cautious, and set the maximum event rate. Reducing them too far does not damage
@@ -529,8 +528,8 @@ then exactly the number of triggers, and nothing is left charged.
 
 ## Saved settings
 
-Ctrl-w in the main menu or settings menu saves everything in the settings menu, and the settings of the single channel ramp (scale,
-offset and times), DC star mode calibration (everything except the pixel), single
+Ctrl-w in the settings menu saves everything in that menu, and the settings of the single
+channel ramp (scale, offset and times), DC star mode calibration (everything except the pixel), single
 channel fixed level (MAIN, SCALE and TRIM) and pulsed events (everything
 except the pixels), which are loaded again at startup. It turns off the trigger and the DAC voltage
 distribution first, as the Pico stops for some tens of milliseconds while
@@ -589,7 +588,7 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 ### Check on a bare Pico
 
 - [ ] Menus work over USB, on a Pico 2
-- [ ] Settings are kept after Ctrl-w and a power cycle, including after events have
+- [ ] Settings are kept after Ctrl-w in the settings menu and a power cycle, including after events have
       been run, when core 1 is active. Save several times in a row, and check that
       USB stays connected
 - [ ] Pico temperature is reasonable (`m` in the engineering menu)

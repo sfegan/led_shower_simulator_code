@@ -5,7 +5,6 @@
 #include "keypress_menu.hpp"
 #include "event_dispatcher.hpp"
 #include "popup_menu.hpp"
-#include "save_popup.hpp"
 
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
@@ -28,7 +27,6 @@ std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
     menu_items.at(MIP_PULSED)      = {"p       : Pulsed mode menu", 0, ""};
     menu_items.at(MIP_CONFIGURATION) = {"S       : Settings menu", 0, ""};
     menu_items.at(MIP_RESET_BOARD) = {"i       : Reinitialise board (outputs off, zero DACs and delays)", 0, ""};
-    menu_items.at(MIP_SAVE)        = {"Ctrl-w  : Save settings to flash", 0, ""};
     menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
 #ifdef FLASHER_EMULATOR
     // The key is handled by the emulator itself, so it works in all menus
@@ -105,9 +103,6 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
             popup.event_loop();
             this->redraw();
         }
-        break;
-    case 23: /* ctrl-w */
-        save_state_with_popup(*this, this);
         break;
     case 11: /* ctrl-K : secret keypress menu */
         {
