@@ -36,7 +36,6 @@ private:
         MIP_INTENSITY,
         MIP_SCALE,
         MIP_TRIM,
-        MIP_TRIGGER,
         MIP_FREQUENCY,
         MIP_PERIOD,
         MIP_NUM_PULSES,

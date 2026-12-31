@@ -34,13 +34,15 @@ void test(double frequency, int num_pulses, float trigger_ns, uint32_t clock_hz,
     settings.row = 15;
     settings.col = 3;
     settings.num_pulses = num_pulses;
-    settings.trigger_time_ns = trigger_ns;
+    board::EventTimings timings;
+    timings.trigger = trigger_ns;
+    board::set_event_timings(timings);
     BurstGenerator generator;
     generator.configure(settings, frequency);
     generator.start(clock_hz);
 
     const uint32_t period = std::max(BurstGenerator::period(frequency, clock_hz),
-        BurstGenerator::min_period(settings, clock_hz));
+        BurstGenerator::min_period(clock_hz));
     const int num_expected = num_pulses > 0 ? num_pulses : 5000;
     const uint32_t address = (15U << ROW_A_BASE_PIN) | (3U << COL_A_BASE_PIN);
     const uint32_t connect = 1U << DAC_EN_PIN;

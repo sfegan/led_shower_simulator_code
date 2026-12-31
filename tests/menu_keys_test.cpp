@@ -11,7 +11,7 @@ std::string press(const std::string& path, const std::string& key){
 int main(){ int bad=0;
  // Keys that open the menu, and the single character keys that it shows
  struct M{std::string path,shown;}; const M menus[]={{"","CdpSI"},{"S","vrdcxtlfPq"},{"SP","duxq"},{"C","ESHDq"},{"CE","<S>ZVCWTPKDRAGLmq"},{"CS","<d>PTAq"},
-  {"CH","<m>stcghknrlxoEq"},{"CD","stnholfEq"},{"d","frq"},{"df","v<m>s-t+zLq"},{"dr","<s>-o+uhdEq"},{"p","12mbq"},{"p1","pi<m>abstd-f+Eq"},{"p2","/pi<m>abstyljkd-f+Eq"},{"pm","cupo<i>gstEq"},{"pb","<m>stx-f+pnVDEq"}};
+  {"CH","<m>stcghknrlxoEq"},{"CD","stnholfEq"},{"d","frq"},{"df","v<m>s-t+zLq"},{"dr","<s>-o+uhdEq"},{"p","12mbq"},{"p1","pi<m>abstd-f+Eq"},{"p2","/pi<m>abstyljkd-f+Eq"},{"pm","cupo<i>gstEq"},{"pb","<m>st-f+pnVDEq"}};
  for(auto&m:menus){ std::string wrong,opens;
   if(!m.path.empty()&&m.shown.find(m.path.back())!=std::string::npos)opens="opened by a key that it uses";
   // The menu must be as described above: check that each key is on the screen before a colon

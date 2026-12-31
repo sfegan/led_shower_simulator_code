@@ -240,33 +240,36 @@ bool SavedStateManager::load_state()
         return fail("no valid saved state");
     }
 
+    // The records are in the order in which they were first saved, but must be loaded in
+    // that of the suppliers, as the limits of some depend on the values of others
+    std::vector<const uint32_t*> records;
     const uint32_t* record = slot_address(islot) + HW_NUM_WORDS;
     size_t words_left = slot_address(islot)[HW_PAYLOAD_WORDS];
-    bool all_loaded = true;
     while(words_left >= RECORD_HEADER_WORDS) {
-        int32_t supplier_id = record[0];
-        int32_t version = record[1];
-        size_t size = record[2];
-        record += RECORD_HEADER_WORDS;
+        const size_t size = record[2];
         words_left -= RECORD_HEADER_WORDS;
         if(size > words_left) {
             return fail("saved state is malformed");
         }
-        bool loaded = false;
-        for(auto* supplier : suppliers_) {
-            if(supplier->get_supplier_id() == supplier_id
-                and supplier->get_version() == version)
-            {
-                loaded = supplier->set_saved_state(
-                    std::vector<int32_t>(record, record + size));
-            }
-        }
-        all_loaded &= loaded;
-        record += size;
+        records.push_back(record);
+        record += RECORD_HEADER_WORDS + size;
         words_left -= size;
     }
 
-    if(not all_loaded) {
+    size_t num_loaded = 0;
+    for(auto* supplier : suppliers_) {
+        for(const uint32_t* r : records) {
+            if(int32_t(r[0]) == supplier->get_supplier_id()
+                and int32_t(r[1]) == supplier->get_version()
+                and supplier->set_saved_state(std::vector<int32_t>(
+                    r + RECORD_HEADER_WORDS, r + RECORD_HEADER_WORDS + r[2])))
+            {
+                ++num_loaded;
+            }
+        }
+    }
+
+    if(num_loaded != records.size()) {
         return fail("some of the saved state was not used");
     }
     last_error_ = "";

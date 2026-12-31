@@ -301,7 +301,7 @@ A random mixture of two types of event, each with its own average rate:
 
 ### Burst pulse mode
 
-Flashes one pixel periodically at up to 12.5 MHz, for example to test the dead time and
+Flashes one pixel periodically at up to 4.2 MHz, or more with a shorter trigger, for example to test the dead time and
 buffers of a camera. This is much faster than single LED events, as the pixel stays
 connected to `VDIST` and charges again as soon as each trigger ends.
 
@@ -309,8 +309,7 @@ connected to `VDIST` and charges again as soon as each trigger ends.
 |---|---|
 | Cursors | Select pixel |
 | `<` `>` `m`, `s`, `t` | Set the intensity (MAIN DAC), and the SCALE and TRIM DACs |
-| `x` | Duration of each trigger, from 40 to 1000 ns |
-| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger: 12.5 MHz with 40 ns, and 10 MHz with 60 ns |
+| `-` `f` `+` | Frequency. The maximum depends on the duration of the trigger in the settings menu: 4.2 MHz with 200 ns, the default, and 7.1 MHz with 100 ns |
 | `p` | Period, as an alternative to the frequency. Add `m`, `u` or `n` for ms, µs or ns, for example `10u`. It is rounded to a whole number of clock cycles, and the value shown is exact |
 | `n` | Number of pulses, after which it stops, or 0 to continue until stopped |
 | `V` | Experimental: disconnect the pixel from `VDIST` while the trigger is on |
@@ -319,9 +318,14 @@ connected to `VDIST` and charges again as soon as each trigger ends.
 
 Things to know, all from a simple simulation that must be checked on the board:
 
-* Flashes are almost the same size up to about 2 MHz. Above that there is not enough
-  time to charge: at 5 MHz they have about half of the full size, and by 10 MHz may be
-  too small to see.
+* The pixel charges only between triggers. Flashes have almost their full size if there is
+  at least about 440 ns from the end of one trigger to the start of the next, half with
+  140 ns, and may be too small to see at the maximum frequency:
+
+  | Trigger | Full size up to | Half size at | Maximum |
+  |---|---|---|---|
+  | 200 ns | 1.6 MHz | 2.9 MHz | 4.2 MHz |
+  | 100 ns | 1.9 MHz | 4.2 MHz | 7.1 MHz |
 * Above about 8 MHz there may be one longer interval in every 1023 pulses, when the DMA
   goes on to the next buffer. This is not counted as a gap.
 * The first flash is a few percent brighter than the rest.

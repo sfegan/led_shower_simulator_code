@@ -12,8 +12,6 @@
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
 
-    constexpr float MIN_TRIGGER_TIME = 40;   // ns, required by DS1124
-    constexpr float MAX_TRIGGER_TIME = 1000;
     constexpr int MAX_PULSES = 999999999;
 
     std::string format_time(double seconds)
@@ -52,7 +50,6 @@ std::vector<SimpleItemValueMenu::MenuItem> BurstMenu::make_menu_items()
     menu_items.at(MIP_INTENSITY)  = {"</m/>   : Intensity (MAIN DAC)", 3, ""};
     menu_items.at(MIP_SCALE)      = {"s       : SCALE DAC (VREF)", 3, ""};
     menu_items.at(MIP_TRIM)       = {"t       : TRIM DAC (VTRIM)", 3, ""};
-    menu_items.at(MIP_TRIGGER)    = {"x       : Duration of trigger (ns)", 6, ""};
     menu_items.at(MIP_FREQUENCY)  = {"-/f/+   : Frequency, e.g. 200, 20k, 2M", 12, ""};
     menu_items.at(MIP_PERIOD)     = {"p       : Period, e.g. 500n, 10u, 2m", 10, ""};
     menu_items.at(MIP_NUM_PULSES) = {"n       : Number of pulses, 0 if continuous", 10, ""};
@@ -93,7 +90,6 @@ void BurstMenu::set_setting_values(bool draw)
     menu_items_[MIP_INTENSITY].set_value(std::to_string(settings_.intensity));
     menu_items_[MIP_SCALE].set_value(std::to_string(scale_));
     menu_items_[MIP_TRIM].set_value(std::to_string(trim_));
-    menu_items_[MIP_TRIGGER].set_value(format_value("%.0f", settings_.trigger_time_ns));
     menu_items_[MIP_FREQUENCY].set_value(frequency());
     menu_items_[MIP_NUM_PULSES].set_value(settings_.num_pulses > 0 ?
         std::to_string(settings_.num_pulses) : "continuous");
@@ -121,7 +117,7 @@ void BurstMenu::limit_settings()
 
 uint64_t BurstMenu::min_interval(uint32_t clock_hz) const
 {
-    return BurstGenerator::min_period(settings_, clock_hz);
+    return BurstGenerator::min_period(clock_hz);
 }
 
 void BurstMenu::start_dispatcher(uint32_t clock_hz, uint64_t min_interval, uint32_t seed)
@@ -148,10 +144,6 @@ EventMenu::KeyResult BurstMenu::process_setting_key(int key, int key_count)
     case 'm':
         InplaceInputMenu::input_value_in_range(settings_.intensity, 0, max_main_dac(),
             this, MIP_INTENSITY, 3);
-        return KEY_ACCEPTED;
-    case 'x':
-        InplaceInputMenu::input_value_in_range(settings_.trigger_time_ns, MIN_TRIGGER_TIME,
-            MAX_TRIGGER_TIME, this, MIP_TRIGGER, 6);
         return KEY_ACCEPTED;
     case 'n':
         InplaceInputMenu::input_value_in_range(settings_.num_pulses, 0, MAX_PULSES,
@@ -186,17 +178,20 @@ std::vector<int32_t> BurstMenu::get_saved_state()
 {
     // Frequency is stored in Hz and mHz, since it can be large
     const double whole = std::floor(double(frequency_));
-    return { settings_.intensity, scale_, trim_,
-        int32_t(std::lround(settings_.trigger_time_ns)), settings_.num_pulses,
+    return { settings_.intensity, scale_, trim_, settings_.num_pulses,
         int32_t(whole), int32_t(std::lround((frequency_ - whole)*1000)),
         settings_.drop_dac_enable, settings_.delay };
 }
 
-bool BurstMenu::set_saved_state(const std::vector<int32_t>& state)
+bool BurstMenu::set_saved_state(const std::vector<int32_t>& saved_state)
 {
-    if(state.size() != 9 or state[3] < MIN_TRIGGER_TIME or state[3] > MAX_TRIGGER_TIME
-            or state[4] < 0 or state[4] > MAX_PULSES or state[5] < 0 or state[6] < 0
-            or state[8] < 0 or state[8] > 255) {
+    std::vector<int32_t> state = saved_state;
+    if(state.size() == 9) {
+        // Before the duration of the trigger was that of the settings menu it was here
+        state.erase(state.begin() + 3);
+    }
+    if(state.size() != 8 or state[3] < 0 or state[3] > MAX_PULSES or state[4] < 0 or state[5] < 0
+            or state[7] < 0 or state[7] > 255) {
         return false;
     }
     for(int i=0; i<3; ++i) {
@@ -207,11 +202,10 @@ bool BurstMenu::set_saved_state(const std::vector<int32_t>& state)
     settings_.intensity = state[0];
     scale_ = state[1];
     trim_ = state[2];
-    settings_.trigger_time_ns = state[3];
-    settings_.num_pulses = state[4];
-    frequency_ = state[5] + state[6]*0.001;
-    settings_.drop_dac_enable = state[7] != 0;
-    settings_.delay = state[8];
+    settings_.num_pulses = state[3];
+    frequency_ = state[4] + state[5]*0.001;
+    settings_.drop_dac_enable = state[6] != 0;
+    settings_.delay = state[7];
     apply_limits();
     set_setting_values(false);
     return true;

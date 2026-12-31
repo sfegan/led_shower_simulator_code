@@ -40,6 +40,7 @@ public:
         size_t region_offset = 0);
     virtual ~SavedStateManager();
 
+    // States are loaded in the order in which the suppliers are added
     void add_saved_state_supplier(SavedStateSupplierConsumer* supplier);
 
     // All return false on failure, with the reason available from last_error()

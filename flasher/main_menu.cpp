@@ -56,6 +56,7 @@ MainMenu::MainMenu():
     configuration_menu_(calibration_menu_)
 {
     timer_interval_us_ = 1000000; // 1Hz
+    // This must be first, since the limits of settings in other menus depend on it
     add_saved_state_supplier(&configuration_menu_);
     add_saved_state_supplier(&charge_test_menu_);
     add_saved_state_supplier(&dc_calibration_menu_);

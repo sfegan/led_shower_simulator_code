@@ -10,9 +10,9 @@
 namespace {
     static BuildDate build_date(__DATE__,__TIME__);
 
-    // Shortest time allowed between triggers, as needed by the DS1124. By simulation
-    // flashes have their full size if the period is above 500ns, about half at 200ns,
-    // and are very small at the limit.
+    // Shortest time allowed from the end of a trigger to the next, as needed by the DS1124.
+    // By simulation flashes have their full size if this is above about 440ns, half at
+    // 140ns, and are very small at the limit.
     constexpr double MIN_RECHARGE = 40e-9;
 
     constexpr double CONNECT_TIME    = 10e-6;   // Before first pulse
@@ -22,6 +22,11 @@ namespace {
     {
         return std::max(uint32_t(std::lround(seconds*clock_hz)), STEP_OVERHEAD);
     }
+
+    uint32_t trigger_cycles(uint32_t clock_hz)
+    {
+        return cycles(board::event_timings().trigger*1e-9, clock_hz);
+    }
 }
 
 uint32_t BurstGenerator::period(double frequency, uint32_t clock_hz)
@@ -29,9 +34,9 @@ uint32_t BurstGenerator::period(double frequency, uint32_t clock_hz)
     return std::llround(clock_hz/frequency);
 }
 
-uint32_t BurstGenerator::min_period(const BurstSettings& settings, uint32_t clock_hz)
+uint32_t BurstGenerator::min_period(uint32_t clock_hz)
 {
-    return cycles(settings.trigger_time_ns*1e-9, clock_hz) + cycles(MIN_RECHARGE, clock_hz);
+    return trigger_cycles(clock_hz) + cycles(MIN_RECHARGE, clock_hz);
 }
 
 void BurstGenerator::configure(const BurstSettings& settings, double frequency)
@@ -43,8 +48,8 @@ void BurstGenerator::configure(const BurstSettings& settings, double frequency)
 void BurstGenerator::start(uint32_t clock_hz)
 {
     clock_hz_ = clock_hz;
-    trigger_ = cycles(settings_.trigger_time_ns*1e-9, clock_hz);
-    recharge_ = std::max(period(frequency_, clock_hz), min_period(settings_, clock_hz)) - trigger_;
+    trigger_ = trigger_cycles(clock_hz);
+    recharge_ = std::max(period(frequency_, clock_hz), min_period(clock_hz)) - trigger_;
     connect_ = cycles(CONNECT_TIME, clock_hz);
     disconnect_ = cycles(DISCONNECT_TIME, clock_hz);
     delay_settle_ = ns_to_cycles(board::event_timings().delay_settle, clock_hz);
