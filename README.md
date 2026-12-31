@@ -653,6 +653,10 @@ As of December 2026 nothing since May 2025 has been run on a Pico or the board.
 - [ ] First flashes: one fixed pixel at 100 Hz
 - [ ] Shorten the times in the settings menu if possible: DAC settling, charging and
       disconnecting, and settling of the delay lines (50 µs is their maximum)
+- [ ] Shortest trigger that discharges a pixel completely. The default of 200 ns is twice an estimate
+      that has not been measured. With a photodiode and a bright pixel, reduce the duration of the
+      trigger in the settings menu until the flash changes, or the next flash of the same pixel does.
+      Then make the default about twice that
 - [ ] Charge, discharge and leakage times of pixels, with the charge and hold test
 - [ ] Burst pulse mode: shape of flashes with the two experimental settings. Then keep the
       better, or remove them
