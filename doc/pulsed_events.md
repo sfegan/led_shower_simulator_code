@@ -128,6 +128,52 @@ Some things to note:
 * **The builder remembers the state of the board**, so it sets the DAC and delay lines only when
   they must change. Pixels that need no change to the DAC are charged first.
 
+### An example
+
+This is what is written to the buffer for a two LED event, with LED 2 a neighbor of LED 1:
+
+* LED 1 is `H8`, with intensity 100 and no delay
+* LED 2 is `H9`, with intensity 200 and a delay of 10 ns, or 40 steps of the delay line
+* The trigger is 1 ms after the previous one
+
+Before the event the DAC has some other value, and all delay lines are at zero. With the default
+times on a Pico 2 there are 44 steps, so 88 words. Times are since the start of the previous trigger:
+
+| Step | Word 1: pins | Word 2 | Lasts (µs) | Starts at (µs) | What happens |
+|---|---|---|---|---|---|
+| 0 | `0x00000064` | 11 | 0.1 | 0.3 | Put 100 on the DAC bus |
+| 1 | `0x04000064` | 11 | 0.1 | 0.4 | `DAC_WR` on, so the DAC takes this value |
+| 2 | `0x00000064` | 11 | 0.1 | 0.5 | `DAC_WR` off |
+| 3 | `0x00008700` | 6 | 0.07 | 0.6 | Select `H9`, to program its delay line |
+| 4 | `0x00108700` | 6 | 0.07 | 0.67 | Enable its delay line |
+| 5 to 28 | various | 6 | 1.6 in all | 0.73 | Send the 8 bits of the value 40, with 3 steps for each |
+| 29, 30 | `0x00108700`, `0x00008700` | 6 | 0.13 in all | 2.33 | Enable off, which stores the value |
+| **31** | `0x00000000` | **148771** | **991.8** | 2.47 | **Wait**, while the DAC and delay line settle |
+| 32 | `0x00007700` | 11 | 0.1 | 994.3 | Select `H8` |
+| 33 | `0x00017700` | 146 | 1.0 | 994.4 | `DAC_E` on: **charge `H8`** |
+| 34 | `0x00007700` | 86 | 0.6 | 995.4 | Disconnect it |
+| 35 to 37 | `0x000087c8`, `0x040087c8`, `0x000087c8` | 11 | 0.3 in all | 996.0 | Set the DAC to 200, with `H9` selected |
+| 38 | `0x00008700` | 296 | 2.0 | 996.3 | The DAC settles |
+| 39 | `0x00008700` | 11 | 0.1 | 998.3 | `H9` is selected |
+| 40 | `0x00018700` | 146 | 1.0 | 998.4 | `DAC_E` on: **charge `H9`** |
+| 41 | `0x00008700` | 86 | 0.6 | 999.4 | Disconnect it |
+| **42** | `0x00020000` | 26 | 0.2 | **1000.0** | **`TRIG` on: both pixels flash** |
+| 43 | `0x00000000` | 11 | 0.1 | 1000.2 | `TRIG` off |
+
+To read the words:
+
+* In `0x00018700` the 7 is row `H`, and the 8 is column 9, as both count from zero. The 1 is
+  `DAC_E`, on GPIO 16.
+* A second word of 146 means 146 + 4 = 150 clock cycles of 6.67 ns, which is 1 µs.
+
+And to note:
+
+* The delay between the pixels does not appear in the timing of the steps. There is a single
+  trigger, and it is the delay line of `H9` that makes it flash 10 ns after `H8`.
+* The delay line of `H8` is not programmed, as it has the correct value already.
+* If the DAC had been at 200 before the event then `H9` would have been charged first, and the DAC
+  set only once.
+
 ## The PIO
 
 The whole program is in `event_player.pio`:
