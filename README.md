@@ -132,7 +132,7 @@ wrong menu.
 
 | Key | Action |
 |---|---|
-| `s` | Settings menu |
+| `S` | Settings menu |
 | `C` | Board calibration and test menu |
 | `d` | DC star mode menu |
 | `p` | Pulsed mode menu |
@@ -141,7 +141,7 @@ wrong menu.
 
 The menus are arranged as follows:
 
-* Settings (`s`)
+* Settings (`S`)
   * Pixel calibration coefficients (`P`)
 * Board calibration and test (`C`)
   * Engineering menu (`E`)
@@ -158,7 +158,7 @@ The menus are arranged as follows:
   * Burst pulse mode (`b`)
 
 **Capital letters** are used for keys that act on the board directly, such as `E` to start
-events, and for menus and settings that are not for general use, such as those for tests.
+events, and for menus and settings that are not for general use, such as those for tests, and the settings menu.
 
 Pixels are shown as a row letter `A`–`P` and a column number `1`–`16`. The cell
 number printed on the board increases along each row, so `A1` is cell 1, `A16`

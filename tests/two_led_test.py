@@ -75,7 +75,7 @@ ck('random delays from %d to %d' % (min(delays), max(delays)),
 # Random pixel and neighbor on the prototype, whose corners have no neighbors
 t.key('q')
 t.key('q')
-t.key('s', 0.3)
+t.key('S', 0.3)
 t.key('v')
 t.key('q')
 t.key('p', 0.3)
@@ -107,7 +107,7 @@ ck('saved from this menu', 'saved to flash' in shown(t, '\x17', 0.4))
 t.pump(2.2)
 t.key('q')
 t.key('q')
-text = shown(t, 's', 0.3)
+text = shown(t, 'S', 0.3)
 ck('settings menu', '50.000' in text and '10.000' in text)
 t.typ('l5\rt.01\r')
 t.pump(0.8)  # Refused value is shown as cancelled
@@ -125,7 +125,7 @@ ck('time for delay lines used, and saved: ' + str(rate), rate[0] == rate[1] and 
 ck('modes saved', 'RND / NBR' in after and 'RND / SAME' in after and '50-150 ' in after)
 t.key('q')
 t.key('q')
-text = shown(t, 's', 0.3)
+text = shown(t, 'S', 0.3)
 ck('times saved, short trigger refused', '5.000' in text and '0.200' in text and '0.010' not in text)
 ck('defaults restored', '50.000' in shown(t, 'f'))
 

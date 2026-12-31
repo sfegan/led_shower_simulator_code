@@ -38,21 +38,21 @@ int main(){
  std::string crfile; for(char c:file+"\n")crfile+=c=='\n'?'\r':c; // As sent by a terminal
 
  // A paste does nothing in any menu, nor while a value is typed, a popup is open, or a file is shown
- for(std::string open:{"","s","C","CE","CS","CH","CD","sP","d","df","dr","p","p1","p2","pm","pb","sd","sPd-1","sPx","p1f20"}){
+ for(std::string open:{"","S","C","CE","CS","CH","CD","SP","d","df","dr","p","p1","p2","pm","pb","Sd","SPd-1","SPx","p1f20"}){
   for(auto&p:{crfile,file+"\n",file+"\r\n"}){ MainMenu m; type(open); size_t n=erases; auto g=gpio; paste(p); type("\x0c"); run(m);
    bool ok=seen("All input is ignored until $ is pressed")&&erases==(int)n&&gpio==g; if(!ok){printf("FAIL paste in \"%s\"\n",open.c_str());bad++;} } }
- {MainMenu m; type("$dr\x02\x02\x02\x1b\x03\x0cq$sP~"); run(m); CHECK(!seen("Single channel")&&!seen("Hold ctrl-b")&&seen("Pixel calibration"));}
+ {MainMenu m; type("$dr\x02\x02\x02\x1b\x03\x0cq$SP~"); run(m); CHECK(!seen("Single channel")&&!seen("Hold ctrl-b")&&seen("Pixel calibration"));}
  {MainMenu m; type("p1f5"); paste(crfile); type("0\r~"); run(m); CHECK(seen("50.0"));} // Entry continues afterwards
 
  // Menu
  const std::string right="\x1b[C";
- {MainMenu m; type("sPd-1.25\r"); run(m); CHECK(seen("CHANGED, not saved")&&seen("-1.250"));}
- {MainMenu m; type("sPd1.25\rqP\x17"); type(" "); run(m); CHECK(seen("Calibration coefficients saved to flash"));}
- {MainMenu m; type("sPd30\r"); run(m); CHECK(seen("1.250")&&!seen("CHANGED"));} // Loaded, and too large a value refused
- {MainMenu m; type("sPd3\rq\x17 q"); run(m);} {MainMenu m; type("sP~"); run(m); CHECK(seen("1.250")&&!seen("3.000"));} // Not saved from another menu
- {MainMenu m; type("sPu"); paste(crfile); type(" \x17"); type(" "); run(m); CHECK(seen("256 pixels, from -20.000 to 20.000 ns")&&seen("File accepted")&&seen("saved to flash")&&!seen("ignored"));}
- {MainMenu m; type("sPx"); run(m); std::string x; for(char c:screen)if(c!='\r')x+=c; CHECK(x.find(file)!=std::string::npos);}
- {MainMenu m; std::string b=crfile; b[60]='?'; type("sPu"); paste(b); type(" "); run(m); CHECK(seen("REFUSED")&&!seen("CHANGED")&&seen("Line"));}
- {MainMenu m; type("sPu"); paste("junk\r$ delay_calib_table\rA1 5\rend 1 $\r"); type(" "); run(m); CHECK(seen("1 pixels, from 5.000")&&seen("CHANGED"));}
- {MainMenu m; type("sPuqd2\r"); run(m); CHECK(seen("2.000"));}
+ {MainMenu m; type("SPd-1.25\r"); run(m); CHECK(seen("CHANGED, not saved")&&seen("-1.250"));}
+ {MainMenu m; type("SPd1.25\rqP\x17"); type(" "); run(m); CHECK(seen("Calibration coefficients saved to flash"));}
+ {MainMenu m; type("SPd30\r"); run(m); CHECK(seen("1.250")&&!seen("CHANGED"));} // Loaded, and too large a value refused
+ {MainMenu m; type("SPd3\rq\x17 q"); run(m);} {MainMenu m; type("SP~"); run(m); CHECK(seen("1.250")&&!seen("3.000"));} // Not saved from another menu
+ {MainMenu m; type("SPu"); paste(crfile); type(" \x17"); type(" "); run(m); CHECK(seen("256 pixels, from -20.000 to 20.000 ns")&&seen("File accepted")&&seen("saved to flash")&&!seen("ignored"));}
+ {MainMenu m; type("SPx"); run(m); std::string x; for(char c:screen)if(c!='\r')x+=c; CHECK(x.find(file)!=std::string::npos);}
+ {MainMenu m; std::string b=crfile; b[60]='?'; type("SPu"); paste(b); type(" "); run(m); CHECK(seen("REFUSED")&&!seen("CHANGED")&&seen("Line"));}
+ {MainMenu m; type("SPu"); paste("junk\r$ delay_calib_table\rA1 5\rend 1 $\r"); type(" "); run(m); CHECK(seen("1 pixels, from 5.000")&&seen("CHANGED"));}
+ {MainMenu m; type("SPuqd2\r"); run(m); CHECK(seen("2.000"));}
  printf("%d failures\n",bad); return bad; }

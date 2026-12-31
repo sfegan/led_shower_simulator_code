@@ -99,7 +99,7 @@ ck('256 LED sequence, %d flashes' % len(f),
    len(f) > 512 and f == [all_cells[i % 256] for i in range(len(f))])
 t.key('q')
 t.key('q')
-t.key('s', 0.3)
+t.key('S', 0.3)
 t.key('v')
 t.key('q')
 t.key('p', 0.3)
