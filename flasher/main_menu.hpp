@@ -53,7 +53,6 @@ private:
     SPItestMenu spi_test_menu_;
     ChargeTestMenu charge_test_menu_;
     DCCalibrationMenu dc_calibration_menu_;
-    CalibrationMenu calibration_menu_;
     SubMenu board_test_menu_;
 
     // DC star mode
@@ -68,5 +67,7 @@ private:
     BurstMenu burst_menu_;
     SubMenu pulsed_menu_;
 
+    // Settings
+    CalibrationMenu calibration_menu_;
     ConfigurationMenu configuration_menu_;
 };

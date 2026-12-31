@@ -8,7 +8,7 @@
 // Settings that describe the hardware, which are used by all of the other menus
 class ConfigurationMenu: public SimpleItemValueMenu, public SavedStateSupplierConsumer {
 public:
-    ConfigurationMenu();
+    explicit ConfigurationMenu(Menu& calibration_menu);
     virtual ~ConfigurationMenu() { }
     bool process_key_press(int key, int key_count, int& return_code,
         const std::vector<std::string>& escape_sequence_parameters, absolute_time_t& next_timer) final;
@@ -29,6 +29,7 @@ private:
         MIP_TRIGGER,
         MIP_DELAY_SETTLE,
         MIP_DEFAULTS,
+        MIP_CALIBRATION,
         MIP_SAVE,
         MIP_EXIT,
         MIP_EMPTY_LINE,
@@ -37,6 +38,8 @@ private:
     };
 
     static std::vector<MenuItem> make_menu_items();
+
+    Menu& calibration_menu_;
 
     void set_values(bool draw = true);
     void change_time(uint32_t& time_ns, float min_us, int iitem);

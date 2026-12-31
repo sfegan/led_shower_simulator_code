@@ -141,12 +141,12 @@ wrong menu.
 The menus are arranged as follows:
 
 * Settings (`S`)
+  * Pixel calibration (`P`)
 * Board calibration and test (`C`)
   * Engineering menu (`E`)
   * SPI test menu (`S`)
   * Charge and hold test (`H`)
   * DC star mode calibration (`D`)
-  * Calibration coefficients (`C`)
 * DC star mode (`d`)
   * Single channel fixed level (`f`)
   * Single channel ramp (`r`)
@@ -178,6 +178,7 @@ in that direction.
 | `t` | Duration of the trigger |
 | `s` | Time for the DS1124 delay lines to settle after a change |
 | `D` | Restore the default reference voltage and times |
+| `P` | Open the [pixel calibration](#pixel-calibration) menu, whose coefficients are saved separately |
 | Ctrl-w | Save the settings of this menu to flash |
 
 The times are in microseconds, and are used only in pulsed mode. The defaults are
@@ -531,9 +532,9 @@ When pulsed events are stopped those in the buffer that is being played, and per
 next, are completed first, which takes up to about 0.2 s. The number of events shown is
 then exactly the number of triggers, and nothing is left charged.
 
-## Calibration coefficients
+## Pixel calibration
 
-This menu (`C`, `C`) shows the coefficients of each pixel. At present there is only one, the
+This menu, which is opened with `P` in the settings menu, shows the calibration coefficients of each pixel. At present there is only one, the
 **zero delay offset**: the time in ns at which the pixel flashes when its delay line is set to zero,
 relative to the others. It is positive if the pixel is late. The coefficients are **not yet used**
 by any other menu.
@@ -565,7 +566,7 @@ end 2 $
 ## Saved settings
 
 Ctrl-w saves the settings of **the menu that is open, and no others**, which are loaded again
-at startup. It works in the settings menu, calibration coefficients, and all menus that light
+at startup. It works in the settings menu, pixel calibration menu, and all menus that light
 LEDs, other than the engineering menu. The pixel is not saved, nor the center of muons. Settings
 that are changed but not saved are kept until the next reboot.
 
