@@ -21,6 +21,6 @@ int main(){ using V=board::Version;
  std::set<int> seen={0}; std::vector<int> q={0}; bool ok=true; while(q.size()){int x=q.back();q.pop_back();for(int k:{U,D,L,R,PU,PD,HO,EN}){int r=x/16,c=x%16;process_pixel_keys(r,c,k,1);ok&=board::is_pixel_fitted(r,c);if(seen.insert(16*r+c).second)q.push_back(16*r+c);}} CHECK(ok&&seen.size()==64);
  board::set_version(V::FULL_256); board::select_pixel(2,3); gpio|=3<<16; board::set_version(V::PROTOTYPE_64); CHECK((gpio>>8&255)==0&&(gpio>>16&3)==0); board::select_pixel(7,3); board::set_version(V::PROTOTYPE_64); CHECK((gpio>>8&255)==0x37);
  for(std::string p:{"CE","CS","CD","df","dr"}){ board::set_version(V::PROTOTYPE_64); gpio=0; screen.clear(); MainMenu m; go(m,p+"\x1b[B\x1b[C"); bool h=screen.find("H2")!=std::string::npos&&screen.find("B1")==std::string::npos; printf("%s  menu %s: down, right -> H2\n",h?"PASS":"FAIL",p.c_str()); bad+=!h; }
- board::set_version(V::FULL_256); {MainMenu m; screen.clear(); go(m,"Sv\x17 q"); CHECK(screen.find("64 LED (Prototype)")!=std::string::npos);} board::set_version(V::FULL_256); {MainMenu m; CHECK(board::version()==V::PROTOTYPE_64&&board::fitted_pixels().size()==64);}
+ board::set_version(V::FULL_256); {MainMenu m; screen.clear(); go(m,"sv\x17 q"); CHECK(screen.find("64 LED (Prototype)")!=std::string::npos);} board::set_version(V::FULL_256); {MainMenu m; CHECK(board::version()==V::PROTOTYPE_64&&board::fitted_pixels().size()==64);}
  CHECK(pixel_name(0,0)=="A1"&&pixel_name(15,15)=="P16");
  printf("%d failures\n",bad); return bad;}

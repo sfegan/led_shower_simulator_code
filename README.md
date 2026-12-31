@@ -132,16 +132,16 @@ wrong menu.
 
 | Key | Action |
 |---|---|
-| `S` | Settings menu |
+| `s` | Settings menu |
 | `C` | Board calibration and test menu |
 | `d` | DC star mode menu |
 | `p` | Pulsed mode menu |
-| `i` | Reinitialise the board: outputs off, all DACs and delays set to zero |
+| `I` | Reinitialise the board: outputs off, all DACs and delays set to zero |
 | Ctrl-b | Reboot (press and hold). Works in all menus |
 
 The menus are arranged as follows:
 
-* Settings (`S`)
+* Settings (`s`)
   * Pixel calibration coefficients (`P`)
 * Board calibration and test (`C`)
   * Engineering menu (`E`)
@@ -154,11 +154,11 @@ The menus are arranged as follows:
 * Pulsed mode (`p`)
   * Single LED events (`1`)
   * Two LED events (`2`)
-  * Cosmic rays and muons (`M`)
-  * Burst pulse mode (`B`)
+  * Cosmic rays and muons (`m`)
+  * Burst pulse mode (`b`)
 
-The settings, calibration and test menus, burst pulse mode, and cosmic rays and muons, open
-only with **capital letters**, to avoid opening them by accident.
+**Capital letters** are used for keys that act on the board directly, such as `E` to start
+events, and for menus and settings that are not for general use, such as those for tests.
 
 Pixels are shown as a row letter `A`–`P` and a column number `1`–`16`. The cell
 number printed on the board increases along each row, so `A1` is cell 1, `A16`
@@ -177,8 +177,8 @@ in that direction.
 | `c` | Time to charge a pixel |
 | `x` | Time to disconnect a pixel, before the trigger or a change in voltage |
 | `t` | Duration of the trigger |
-| `s` | Time for the DS1124 delay lines to settle after a change |
-| `D` | Restore the default reference voltage and times |
+| `l` | Time for the DS1124 delay lines to settle after a change |
+| `f` | Restore the default reference voltage and times |
 | `P` | Open the [pixel calibration coefficients](#pixel-calibration-coefficients) menu, which are saved separately |
 | Ctrl-w | Save the settings of this menu to flash |
 
@@ -281,7 +281,7 @@ A random mixture of two types of event, each with its own average rate:
 | `p` | Center of the muons: always the same pixel, or a random one each time |
 | Cursors | Select the center, if fixed |
 | `o` | Diameter of the ring: 3, 5, 7, 9, 11 or 13 pixels. The smallest is a diamond of four pixels |
-| `<` `>` `m` | Intensity of the muons (MAIN DAC) |
+| `<` `>` `i` | Intensity of the muons (MAIN DAC) |
 | `g` | Gradient: the intensity goes from zero on one side of the ring to the full value on the other, in a direction that is random for each muon |
 | `s` `t` | Set the SCALE and TRIM DACs, for both types |
 | `E` | Start or stop |
@@ -544,8 +544,8 @@ by any other menu.
 |---|---|
 | Cursors | Change column and row |
 | `d` | Change the zero delay offset of this pixel, from -20 to 20 ns |
-| `U` | Upload a data file: press this, then paste the contents of the file into the terminal |
-| `X` | Export a data file, which can be copied from the terminal, and uploaded again |
+| `u` | Upload a data file: press this, then paste the contents of the file into the terminal |
+| `x` | Export a data file, which can be copied from the terminal, and uploaded again |
 | Ctrl-w | Save the coefficients to flash. They are **not** saved until this is pressed |
 
 The file looks like this:

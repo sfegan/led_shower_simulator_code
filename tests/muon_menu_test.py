@@ -30,8 +30,9 @@ def run(t, time):
 
 t = T()
 t.key('p', 0.3)
-ck('needs a capital letter', '\a' in shown(t, 'm'))
-text = shown(t, 'M', 0.4)
+ck('capital letter refused', '\a' in shown(t, 'M'))
+text = shown(t, 'm', 0.4)
+ck('second press does nothing', shown(t, 'm').startswith('\a'))
 ck('menu opens', 'Cosmic rays and muons' in text and 'RND' in text and '100.0 Hz' in text)
 ck('no common frequency', '\a' in shown(t, '+') and '\a' in shown(t, 'f') and '\a' in shown(t, 'd'))
 ck('diameters', [re.search(r'\W(\d+)\W+\d+ +(?:off|>ON<)', shown(t, 'o'))[1] for i in range(6)]

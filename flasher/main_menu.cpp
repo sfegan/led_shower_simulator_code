@@ -25,8 +25,8 @@ std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
     menu_items.at(MIP_BOARD_TEST)  = {"C       : Board calibration and test menu", 0, ""};
     menu_items.at(MIP_DC_STAR)     = {"d       : DC star mode menu", 0, ""};
     menu_items.at(MIP_PULSED)      = {"p       : Pulsed mode menu", 0, ""};
-    menu_items.at(MIP_CONFIGURATION) = {"S       : Settings menu", 0, ""};
-    menu_items.at(MIP_RESET_BOARD) = {"i       : Reinitialise board (outputs off, zero DACs and delays)", 0, ""};
+    menu_items.at(MIP_CONFIGURATION) = {"s       : Settings menu", 0, ""};
+    menu_items.at(MIP_RESET_BOARD) = {"I       : Reinitialise board (outputs off, zero DACs and delays)", 0, ""};
     menu_items.at(MIP_REBOOT)      = {"Ctrl-b  : Reboot flasher (press and hold)", 0, ""};
 #ifdef FLASHER_EMULATOR
     // The key is handled by the emulator itself, so it works in all menus
@@ -38,8 +38,8 @@ std::vector<SimpleItemValueMenu::MenuItem> MainMenu::make_menu_items() {
 MainMenu::MainMenu():
     SimpleItemValueMenu(make_menu_items(), std::string("LLR flasher : Main menu (Build ")+BuildDate::latest_build_date+")"),
     SavedStateManager(APPLICATION_ID),
-    // Keys for calibration and test menus are upper case, as a reminder that they
-    // control the board directly
+    // Upper case keys are for what acts on the board directly, such as starting events,
+    // and for menus that are not for general use
     board_test_menu_("Board calibration and test", {
         {'E', "Engineering menu", &engineering_menu_},
         {'S', "SPI test menu", &spi_test_menu_},
@@ -51,8 +51,8 @@ MainMenu::MainMenu():
     pulsed_menu_("Pulsed mode", {
         {'1', "Single LED events", &single_led_menu_},
         {'2', "Two LED events", &two_led_menu_},
-        {'M', "Cosmic rays and muons", &muon_menu_},
-        {'B', "Burst pulse mode", &burst_menu_}}),
+        {'m', "Cosmic rays and muons", &muon_menu_},
+        {'b', "Burst pulse mode", &burst_menu_}}),
     configuration_menu_(calibration_menu_)
 {
     timer_interval_us_ = 1000000; // 1Hz
@@ -90,11 +90,11 @@ bool MainMenu::process_key_press(int key, int key_count, int& return_code,
         pulsed_menu_.event_loop();
         this->redraw();
         break;
-    case 'S':
+    case 's':
         configuration_menu_.event_loop();
         this->redraw();
         break;
-    case 'i':
+    case 'I':
         {
             board::reset();
             PopupMenu popup("Board reinitialised", 2, true, this, "Reinitialise");

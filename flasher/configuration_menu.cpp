@@ -42,8 +42,8 @@ std::vector<SimpleItemValueMenu::MenuItem> ConfigurationMenu::make_menu_items()
     menu_items.at(MIP_CHARGE)        = {"c       : Time to charge pixel (us)", 8, ""};
     menu_items.at(MIP_DISCONNECT)    = {"x       : Time to disconnect pixel (us)", 8, ""};
     menu_items.at(MIP_TRIGGER)       = {"t       : Duration of trigger (us)", 8, ""};
-    menu_items.at(MIP_DELAY_SETTLE)  = {"s       : Time for delay lines to settle (us)", 8, ""};
-    menu_items.at(MIP_DEFAULTS)      = {"D       : Restore default reference and times", 0, ""};
+    menu_items.at(MIP_DELAY_SETTLE)  = {"l       : Time for delay lines to settle (us)", 8, ""};
+    menu_items.at(MIP_DEFAULTS)      = {"f       : Restore default reference and times", 0, ""};
     menu_items.at(MIP_CALIBRATION)   = {"P       : Pixel calibration coefficients menu", 0, ""};
     menu_items.at(MIP_SAVE)          = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)          = {"q       : Exit menu", 0, ""};
@@ -103,10 +103,10 @@ bool ConfigurationMenu::process_key_press(int key, int key_count, int& return_co
     case 't':
         change_time(timings.trigger, MIN_TRIGGER_TIME, MIP_TRIGGER);
         break;
-    case 's':
+    case 'l':
         change_time(timings.delay_settle, MIN_TIME, MIP_DELAY_SETTLE);
         break;
-    case 'D':
+    case 'f':
         timings = board::EventTimings();
         reference = board::DEFAULT_DAC_REFERENCE;
         break;

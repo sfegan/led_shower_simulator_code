@@ -40,7 +40,7 @@ std::vector<SimpleItemValueMenu::MenuItem> MuonMenu::make_menu_items()
     menu_items.at(MIP_MUON_RATE)   = {"u          : Rate of muons, e.g. 0.5, 10", 11, ""};
     menu_items.at(MIP_CENTER)      = {"p, cursors : Center of muons, fixed or RND", 3, ""};
     menu_items.at(MIP_DIAMETER)    = {"o          : Diameter of muons (pixels)", 2, ""};
-    menu_items.at(MIP_INTENSITY)   = {"</m/>      : Intensity of muons (MAIN DAC)", 3, ""};
+    menu_items.at(MIP_INTENSITY)   = {"</i/>      : Intensity of muons (MAIN DAC)", 3, ""};
     menu_items.at(MIP_GRADIENT)    = {"g          : Gradient across muons", 4, ""};
     menu_items.at(MIP_SCALE)       = {"s          : SCALE DAC (VREF)", 3, ""};
     menu_items.at(MIP_TRIM)        = {"t          : TRIM DAC (VTRIM)", 3, ""};
@@ -184,7 +184,7 @@ EventMenu::KeyResult MuonMenu::process_setting_key(int key, int key_count)
     case '>':
         increase_value_in_range(settings_.intensity, max_main_dac(), step, key_count==1);
         return KEY_ACCEPTED;
-    case 'm':
+    case 'i': // Not 'm' as in other menus, since that opens this one
         InplaceInputMenu::input_value_in_range(settings_.intensity, 0, max_main_dac(),
             this, MIP_INTENSITY, 3);
         return KEY_ACCEPTED;

@@ -10,8 +10,8 @@ std::string press(const std::string& path, const std::string& key){
   MainMenu n; for(char c:path+"\x01"+key)keys.push_back({(unsigned char)c,200000}); screen.clear(); try{n.event_loop();}catch(Done&){} return screen.substr(start); }
 int main(){ int bad=0;
  // Keys that open the menu, and the single character keys that it shows
- struct M{std::string path,shown;}; const M menus[]={{"","CdpSi"},{"S","vrdcxtsDPq"},{"SP","dUXq"},{"C","ESHDq"},{"CE","<S>ZVCWTPKDRAGLmq"},{"CS","<d>PTAq"},
-  {"CH","<m>stcghknrlxoEq"},{"CD","stnholfEq"},{"d","frq"},{"df","v<m>s-t+zLq"},{"dr","<s>-o+uhdEq"},{"p","12MBq"},{"p1","pi<m>abstd-f+Eq"},{"p2","/pi<m>abstyljkd-f+Eq"},{"pM","cupo<m>gstEq"},{"pB","<m>stx-f+pnVDEq"}};
+ struct M{std::string path,shown;}; const M menus[]={{"","CdpsI"},{"s","vrdcxtlfPq"},{"sP","duxq"},{"C","ESHDq"},{"CE","<S>ZVCWTPKDRAGLmq"},{"CS","<d>PTAq"},
+  {"CH","<m>stcghknrlxoEq"},{"CD","stnholfEq"},{"d","frq"},{"df","v<m>s-t+zLq"},{"dr","<s>-o+uhdEq"},{"p","12mbq"},{"p1","pi<m>abstd-f+Eq"},{"p2","/pi<m>abstyljkd-f+Eq"},{"pm","cupo<i>gstEq"},{"pb","<m>stx-f+pnVDEq"}};
  for(auto&m:menus){ std::string wrong,opens;
   if(!m.path.empty()&&m.shown.find(m.path.back())!=std::string::npos)opens="opened by a key that it uses";
   // The menu must be as described above: check that each key is on the screen before a colon

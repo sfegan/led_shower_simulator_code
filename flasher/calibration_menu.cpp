@@ -106,8 +106,8 @@ std::vector<SimpleItemValueMenu::MenuItem> CalibrationMenu::make_menu_items()
     menu_items.at(MIP_STATUS)       = {"Coefficients of all pixels", 18, ""};
     menu_items.at(MIP_ROWCOL)       = {"Cursors : Change column & row", 3, ""};
     menu_items.at(MIP_DELAY_OFFSET) = {"d       : Zero delay offset (ns)", 7, ""};
-    menu_items.at(MIP_UPLOAD)       = {"U       : Upload data file, by pasting it", 0, ""};
-    menu_items.at(MIP_EXPORT)       = {"X       : Export data file, to be copied", 0, ""};
+    menu_items.at(MIP_UPLOAD)       = {"u       : Upload data file, by pasting it", 0, ""};
+    menu_items.at(MIP_EXPORT)       = {"x       : Export data file, to be copied", 0, ""};
     menu_items.at(MIP_SAVE)         = {"Ctrl-w  : Save coefficients to flash", 0, ""};
     menu_items.at(MIP_EXIT)         = {"q       : Exit menu", 0, ""};
     menu_items.at(MIP_NOTE)         = {"Coefficients are not yet used by any other menu", 0, ""};
@@ -214,10 +214,10 @@ bool CalibrationMenu::process_key_press(int key, int key_count, int& return_code
     case 'd':
         change_coefficient(Coefficient::DELAY_OFFSET, MIP_DELAY_OFFSET);
         break;
-    case 'U':
+    case 'u':
         upload_file();
         break;
-    case 'X':
+    case 'x':
         export_file(Coefficient::DELAY_OFFSET);
         break;
     case 23: /* ctrl-w */

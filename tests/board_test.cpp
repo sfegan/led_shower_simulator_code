@@ -25,7 +25,7 @@ int main(){
  CHECK(all0()); CHECK(dac[0]==0&&dac[1]==0&&dac[3]==0); CHECK(gpio==0); CHECK(now_us>100000);
  auto run=[&](std::string s){keys.clear();for(char c:s)keys.push_back({(unsigned char)c,200000});MainMenu m;try{m.event_loop();}catch(Done&){}};
  run("CEm  \x0c qq"); CHECK(screen.find("27.1")!=std::string::npos); CHECK(screen.find("847")==std::string::npos);
- run("CES200\rVTWqSd99\rPqqi  "); CHECK(all0()&&dac[0]==0&&dac[1]==0&&dac[3]==0&&gpio==0); CHECK(screen.find("Board reinitialised")!=std::string::npos);
+ run("CES200\rVTWqSd99\rPqqI  "); CHECK(all0()&&dac[0]==0&&dac[1]==0&&dac[3]==0&&gpio==0); CHECK(screen.find("Board reinitialised")!=std::string::npos);
  run("CEG"); CHECK((gpio>>22&1)&&(dirs>>22&1)); run("CEGG"); 
  run("CEqq"); gpio=0; dirs=0; run("CEGG"); CHECK(!(gpio>>22&1)&&!(dirs>>22&1)); run("CEGqE"); CHECK(gpio>>22&1); run("CEGqE"); run("i  "); CHECK(!(gpio>>22&1)&&!(dirs>>22&1));
  printf("%d failures\n",bad);
