@@ -94,7 +94,7 @@ namespace {
 }
 
 CalibrationMenu::CalibrationMenu():
-    SimpleItemValueMenu(make_menu_items(), "Pixel calibration")
+    SimpleItemValueMenu(make_menu_items(), "Pixel calibration coefficients")
 {
     timer_interval_us_ = 1000000; // 1Hz
     set_values(false);

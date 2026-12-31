@@ -44,7 +44,7 @@ std::vector<SimpleItemValueMenu::MenuItem> ConfigurationMenu::make_menu_items()
     menu_items.at(MIP_TRIGGER)       = {"t       : Duration of trigger (us)", 8, ""};
     menu_items.at(MIP_DELAY_SETTLE)  = {"s       : Time for delay lines to settle (us)", 8, ""};
     menu_items.at(MIP_DEFAULTS)      = {"D       : Restore default reference and times", 0, ""};
-    menu_items.at(MIP_CALIBRATION)   = {"P       : Pixel calibration menu", 0, ""};
+    menu_items.at(MIP_CALIBRATION)   = {"P       : Pixel calibration coefficients menu", 0, ""};
     menu_items.at(MIP_SAVE)          = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)          = {"q       : Exit menu", 0, ""};
     menu_items.at(MIP_NOTE)          = {"Times are for pulsed mode only", 0, ""};
