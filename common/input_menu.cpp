@@ -27,7 +27,10 @@ namespace {
 
     bool parse_input(const std::string& s, float& value, ValidInput valid_input)
     {
-        return (valid_input == VI_FREQUENCY or valid_input == VI_TIME) ?
+        if(valid_input == VI_TIME_US and (isdigit(s.back()) or s.back() == '.')) {
+            return InplaceInputMenu::parse_suffixed_value(s + "u", value);
+        }
+        return (valid_input == VI_FREQUENCY or valid_input == VI_TIME_US or valid_input == VI_TIME) ?
             InplaceInputMenu::parse_suffixed_value(s, value) :
             InplaceInputMenu::parse_value(s, value);
     }
@@ -191,6 +194,7 @@ bool InplaceInputMenu::is_valid(int key)
         return false;
     case VI_FREQUENCY:
     case VI_TIME:
+    case VI_TIME_US:
         {
             const std::string suffixes = (valid_input_ == VI_FREQUENCY) ? "kM" : "mun";
             const bool is_suffix = suffixes.find(char(key)) != std::string::npos;
@@ -318,10 +322,11 @@ bool InplaceInputMenu::input_frequency_in_range(float& value, float value_min,
 }
 
 bool InplaceInputMenu::input_time_in_range(float& value, float value_min,
-    float value_max, SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size)
+    float value_max, SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
+    bool default_is_us)
 {
     return do_input_value_in_range(value, value_min, value_max, base_menu, iitem,
-        max_value_size, VI_TIME);
+        max_value_size, default_is_us ? VI_TIME_US : VI_TIME);
 }
 
 bool InplaceInputMenu::parse_suffixed_value(const std::string& s, float& value)

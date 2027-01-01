@@ -44,7 +44,7 @@ add_test(NAME event_player COMMAND event_player_test)
 add_subdirectory(../emulator emulator)
 find_program(PYTHON3 python3)
 if(PYTHON3)
-    foreach(TEST emulator events single_led two_led charge_menu burst_menu muon_menu
+    foreach(TEST emulator events single_led two_led settings_menu charge_menu burst_menu muon_menu
             calibration_menu)
         add_custom_target(${TEST}_copy ALL DEPENDS flasher_emulator
             COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:flasher_emulator> ${CMAKE_BINARY_DIR}/${TEST}_emulator)

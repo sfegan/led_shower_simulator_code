@@ -108,13 +108,9 @@ t.pump(2.2)
 t.key('q')
 t.key('q')
 text = shown(t, 'S', 0.3)
-ck('settings menu', '50.000' in text and '10.000' in text)
+ck('settings menu', '50.000 us' in text and '10.000' in text and '100 ns' in text and '(us)' not in text)
 t.typ('l5\rt.01\r')
 t.pump(0.8)  # Refused value is shown as cancelled
-ck('SPI clock', '5.000 MHz' in text and '6.818 MHz' in shown(t, 'k7M\r') and '500.0 kHz' in shown(t, 'k500k\r'))
-for value, limit in (('50M', '8.824 MHz'), ('20k', '300.0 kHz'), ('999999999M', '8.824 MHz'), ('0', '300.0 kHz')):
-    text = shown(t, list('k' + value + '\r'), 0.12)  # As if typed
-    ck('SPI clock of %s is limited' % value, limit in text and '\a' not in text)
 ck('SPI clock in MHz', '2.000 MHz' in shown(t, 'k2M\r'))
 ck('saved from settings menu', 'saved to flash' in shown(t, '\x17', 0.4))
 t.pump(2.2)
@@ -131,10 +127,10 @@ ck('modes saved', 'RND / NBR' in after and 'RND / SAME' in after and '50-150 ' i
 t.key('q')
 t.key('q')
 text = shown(t, 'S', 0.3)
-ck('times saved, short trigger refused', '5.000' in text and '0.100' in text and '0.010' not in text)
+ck('times saved, short trigger refused', '  5.000 us' in text and '100 ns' in text and '10 ns' not in text)
 ck('SPI clock saved', '2.000 MHz' in text)
 text = shown(t, 'f')
-ck('defaults restored', '50.000' in text and '5.000 MHz' in text)
+ck('defaults restored', '50.000 us' in text and '5.000 MHz' in text)
 
 t.key('\x1d')
 sys.exit(1 if terminal.failed else 0)

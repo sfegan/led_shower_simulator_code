@@ -183,7 +183,8 @@ in that direction.
 | `P` | Open the [pixel calibration coefficients](#pixel-calibration-coefficients) menu, which are saved separately |
 | Ctrl-w | Save the settings of this menu to flash |
 
-The times are in microseconds. They and the SPI clock are used only in pulsed mode: setting all
+Add `n`, `u` or `m` to a time for ns, µs or ms, for example `100n` or `1u`. Without one it is in µs.
+Times can be up to 1 ms, and at least 100 ns, or 50 ns for the trigger. They and the SPI clock are used only in pulsed mode: setting all
 delay lines together at the start, and the SPI test menu, always use about 0.3 MHz. The defaults are
 cautious, and set the maximum event rate. Reducing them too far does not damage
 anything, but intensities or delays will be wrong.

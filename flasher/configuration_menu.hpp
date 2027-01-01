@@ -43,5 +43,5 @@ private:
     Menu& calibration_menu_;
 
     void set_values(bool draw = true);
-    void change_time(uint32_t& time_ns, float min_us, int iitem);
+    void change_time(uint32_t& time_ns, int32_t min_ns, int iitem);
 };

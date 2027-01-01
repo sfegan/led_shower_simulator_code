@@ -7,7 +7,7 @@
 // The last two are positive numbers that can be followed by a suffix: k or M for a
 // frequency, e.g. 2.5M, and m, u or n for a time, e.g. 10u
 enum ValidInput { VI_STRING, VI_FLOAT, VI_POSITIVE_FLOAT, VI_INTEGER, VI_NATURAL,
-    VI_FREQUENCY, VI_TIME };
+    VI_FREQUENCY, VI_TIME, VI_TIME_US };
  
 class InplaceInputMenu: public Menu {
 public:
@@ -35,11 +35,13 @@ public:
     static bool input_value_in_range(float& value, float value_min, float value_max,
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
 
-    // As above, for a frequency in Hz or time in seconds, to which a suffix can be added
+    // As above, for a frequency in Hz or time in seconds, to which a suffix can be added.
+    // A time without a suffix is taken to be in microseconds if requested.
     static bool input_frequency_in_range(float& value, float value_min, float value_max,
         SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
     static bool input_time_in_range(float& value, float value_min, float value_max,
-        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size);
+        SimpleItemValueMenu* base_menu, int iitem, unsigned max_value_size,
+        bool default_is_us = false);
 
     // Convert string to number, returning false if it isn't one, e.g. "-" or "."
     static bool parse_value(const std::string& s, int& value);

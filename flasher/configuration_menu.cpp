@@ -16,10 +16,10 @@ namespace {
     constexpr float MIN_REFERENCE = 5.0f;
     constexpr float MAX_REFERENCE = 12.5f;
 
-    // Limits of durations that can be set, in us
-    constexpr float MIN_TIME         = 0.1f;
-    constexpr float MIN_TRIGGER_TIME = 0.05f;  // DS1124 needs at least 40ns
-    constexpr float MAX_TIME         = 1000.0f;
+    // Limits of durations that can be set, in ns
+    constexpr int32_t MIN_TIME         = 100;
+    constexpr int32_t MIN_TRIGGER_TIME = 50;   // DS1124 needs at least 40ns
+    constexpr int32_t MAX_TIME         = 1000000;
 
     // Limits of SPI clock frequency, in kHz. The maximum is that of the DS1124.
     constexpr int32_t MIN_SPI_CLOCK = 300;
@@ -29,6 +29,19 @@ namespace {
     {
         char buffer[20];
         snprintf(buffer, sizeof(buffer), "%.3f", value);
+        return buffer;
+    }
+
+    std::string format_time(uint32_t time_ns)
+    {
+        char buffer[20];
+        if(time_ns < 1000) {
+            snprintf(buffer, sizeof(buffer), "%u ns", unsigned(time_ns));
+        } else if(time_ns < 1000000) {
+            snprintf(buffer, sizeof(buffer), "%.3f us", time_ns*1e-3);
+        } else {
+            snprintf(buffer, sizeof(buffer), "%.3f ms", time_ns*1e-6);
+        }
         return buffer;
     }
 
@@ -56,11 +69,11 @@ std::vector<SimpleItemValueMenu::MenuItem> ConfigurationMenu::make_menu_items()
     std::vector<SimpleItemValueMenu::MenuItem> menu_items(MIP_NUM_ITEMS);
     menu_items.at(MIP_BOARD_VERSION) = {"v       : Change board version", 18, ""};
     menu_items.at(MIP_REFERENCE)     = {"r       : Reference voltage of DACs (V)", 8, ""};
-    menu_items.at(MIP_DAC_SETTLE)    = {"d       : Time for DAC voltage to settle (us)", 8, ""};
-    menu_items.at(MIP_CHARGE)        = {"c       : Time to charge pixel (us)", 8, ""};
-    menu_items.at(MIP_DISCONNECT)    = {"x       : Time to disconnect pixel (us)", 8, ""};
-    menu_items.at(MIP_TRIGGER)       = {"t       : Duration of trigger (us)", 8, ""};
-    menu_items.at(MIP_DELAY_SETTLE)  = {"l       : Time for delay lines to settle (us)", 8, ""};
+    menu_items.at(MIP_DAC_SETTLE)    = {"d       : Time for DAC voltage to settle", 10, ""};
+    menu_items.at(MIP_CHARGE)        = {"c       : Time to charge pixel", 10, ""};
+    menu_items.at(MIP_DISCONNECT)    = {"x       : Time to disconnect pixel", 10, ""};
+    menu_items.at(MIP_TRIGGER)       = {"t       : Duration of trigger", 10, ""};
+    menu_items.at(MIP_DELAY_SETTLE)  = {"l       : Time for delay lines to settle", 10, ""};
     menu_items.at(MIP_SPI_CLOCK)     = {"k       : SPI clock frequency of delay lines", 10, ""};
     menu_items.at(MIP_DEFAULTS)      = {"f       : Restore default reference, times and clock", 0, ""};
     menu_items.at(MIP_CALIBRATION)   = {"P       : Pixel calibration coefficients menu", 0, ""};
@@ -76,11 +89,11 @@ void ConfigurationMenu::set_values(bool draw)
     menu_items_[MIP_BOARD_VERSION].set_value(
         board::version() == board::Version::PROTOTYPE_64 ? "64 LED (Prototype)" : "256 LED");
     menu_items_[MIP_REFERENCE].set_value(format_value(board::dac_reference()));
-    menu_items_[MIP_DAC_SETTLE].set_value(format_value(timings.dac_settle*0.001));
-    menu_items_[MIP_CHARGE].set_value(format_value(timings.charge*0.001));
-    menu_items_[MIP_DISCONNECT].set_value(format_value(timings.disconnect*0.001));
-    menu_items_[MIP_TRIGGER].set_value(format_value(timings.trigger*0.001));
-    menu_items_[MIP_DELAY_SETTLE].set_value(format_value(timings.delay_settle*0.001));
+    menu_items_[MIP_DAC_SETTLE].set_value(format_time(timings.dac_settle));
+    menu_items_[MIP_CHARGE].set_value(format_time(timings.charge));
+    menu_items_[MIP_DISCONNECT].set_value(format_time(timings.disconnect));
+    menu_items_[MIP_TRIGGER].set_value(format_time(timings.trigger));
+    menu_items_[MIP_DELAY_SETTLE].set_value(format_time(timings.delay_settle));
     // The frequency that is really used, as it is limited by the clock of the Pico
     const uint32_t clock_hz = EventPlayer::clock_hz();
     menu_items_[MIP_SPI_CLOCK].set_value(format_frequency(
@@ -92,11 +105,13 @@ void ConfigurationMenu::set_values(bool draw)
     }
 }
 
-void ConfigurationMenu::change_time(uint32_t& time_ns, float min_us, int iitem)
+void ConfigurationMenu::change_time(uint32_t& time_ns, int32_t min_ns, int iitem)
 {
-    float time_us = time_ns*0.001f;
-    if(InplaceInputMenu::input_value_in_range(time_us, min_us, MAX_TIME, this, iitem, 8)) {
-        time_ns = std::lround(time_us*1000);
+    // Times are rounded to 1ns, so allow for this in the limits
+    float time = 0;
+    if(InplaceInputMenu::input_time_in_range(time, (min_ns - 0.4f)*1e-9f,
+            (MAX_TIME + 0.4f)*1e-9f, this, iitem, 10, /* default_is_us= */ true)) {
+        time_ns = std::lround(time*1e9);
     }
 }
 
@@ -197,7 +212,7 @@ bool ConfigurationMenu::set_saved_state(const std::vector<int32_t>& state)
             return false;
         }
         for(int i=2; i<7; ++i) {
-            if(state[i] < 1000*MIN_TRIGGER_TIME or state[i] > 1000*MAX_TIME) {
+            if(state[i] < MIN_TRIGGER_TIME or state[i] > MAX_TIME) {
                 return false;
             }
         }
