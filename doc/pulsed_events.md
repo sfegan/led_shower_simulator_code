@@ -203,16 +203,17 @@ played. Beside them are two short circular lists, `counts` and `addresses`, each
 An entry gives the size and address of a buffer to be played, or **has an address of zero if it is
 not ready**.
 
-Three DMA channels are used, each of which starts the next:
+Three DMA channels are used, each of which starts the next. We label them as the "counts channel",
+"address channel" and "data channel":
 
 ```mermaid
 flowchart TB
     COUNTS[("counts")] -.-> B
     ADDR[("addresses")] -.-> C
     BUF[("buffer")] -.-> A
-    A["Channel data<br/>copies a whole buffer to the PIO,<br/>as fast as the PIO takes it"]
-    B["Channel count<br/>copies one entry: the size<br/>of the next buffer"]
-    C["Channel address<br/>copies one entry: the address<br/>of the next buffer"]
+    A["Data channel<br/>copies a whole buffer to the PIO,<br/>as fast as the PIO takes it"]
+    B["Counts channel<br/>copies one entry: the size<br/>of the next buffer"]
+    C["Address channel<br/>copies one entry: the address<br/>of the next buffer"]
     A ==>|"finished"| B
     B ==>|"finished"| C
     C ==>|"address is not zero: starts"| A
@@ -220,11 +221,11 @@ flowchart TB
     A -.-> PIO["PIO queue"]
 ```
 
-* `count` and `address` do not write to memory, but to the **registers of the channel `data`**. So
-  the DMA sets itself up for the next buffer.
-* `address` writes to a special register, `al3_read_addr_trig`, that also starts the channel. The
-  hardware ignores a start with a value of zero, which is what makes it stop.
-* `count` and `address` go around their lists by themselves, as DMA channels can wrap their
+* The counts and address channels do not write to memory, but to the **registers of the data
+  channel**. So the DMA sets itself up for the next buffer.
+* The address channel writes to a special register, `al3_read_addr_trig`, that also starts the data
+  channel. The hardware ignores a start with a value of zero, which is what makes it stop.
+* The counts and address channels go around their lists by themselves, as DMA channels can wrap their
   addresses at a power of two. This is why the lists must be aligned in memory.
 * Going from one buffer to the next takes a small fraction of a microsecond. The queue of the PIO
   covers this, except for the very shortest steps: see burst pulse mode above 8 MHz.
@@ -236,7 +237,7 @@ Core 1 keeps three numbers, which only ever increase:
 | Number | Meaning |
 |---|---|
 | `published` | Entries that core 1 has written |
-| `fetched` | Entries that the DMA has read, found from how far the channel `address` has got |
+| `fetched` | Entries that the DMA has read, found from how far the address channel has got |
 | `completed` | Entries that have been played. Events are counted at this point |
 
 For example, with buffers 4 and 5 played, 6 being played and 7 ready:
