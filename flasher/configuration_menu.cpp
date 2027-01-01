@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -20,14 +21,25 @@ namespace {
     constexpr float MIN_TRIGGER_TIME = 0.05f;  // DS1124 needs at least 40ns
     constexpr float MAX_TIME         = 1000.0f;
 
-    // Limits of SPI clock frequency, in MHz. The maximum is that of the DS1124.
-    constexpr float MIN_SPI_CLOCK = 0.3f;
-    constexpr float MAX_SPI_CLOCK = 10.0f;
+    // Limits of SPI clock frequency, in kHz. The maximum is that of the DS1124.
+    constexpr int32_t MIN_SPI_CLOCK = 300;
+    constexpr int32_t MAX_SPI_CLOCK = 10000;
 
     std::string format_value(double value)
     {
         char buffer[20];
         snprintf(buffer, sizeof(buffer), "%.3f", value);
+        return buffer;
+    }
+
+    std::string format_frequency(double frequency_hz)
+    {
+        char buffer[20];
+        if(frequency_hz < 1e6) {
+            snprintf(buffer, sizeof(buffer), "%.1f kHz", frequency_hz*1e-3);
+        } else {
+            snprintf(buffer, sizeof(buffer), "%.3f MHz", frequency_hz*1e-6);
+        }
         return buffer;
     }
 }
@@ -49,7 +61,7 @@ std::vector<SimpleItemValueMenu::MenuItem> ConfigurationMenu::make_menu_items()
     menu_items.at(MIP_DISCONNECT)    = {"x       : Time to disconnect pixel (us)", 8, ""};
     menu_items.at(MIP_TRIGGER)       = {"t       : Duration of trigger (us)", 8, ""};
     menu_items.at(MIP_DELAY_SETTLE)  = {"l       : Time for delay lines to settle (us)", 8, ""};
-    menu_items.at(MIP_SPI_CLOCK)     = {"k       : SPI clock frequency of delay lines (MHz)", 8, ""};
+    menu_items.at(MIP_SPI_CLOCK)     = {"k       : SPI clock frequency of delay lines", 10, ""};
     menu_items.at(MIP_DEFAULTS)      = {"f       : Restore default reference, times and clock", 0, ""};
     menu_items.at(MIP_CALIBRATION)   = {"P       : Pixel calibration coefficients menu", 0, ""};
     menu_items.at(MIP_SAVE)          = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
@@ -71,8 +83,8 @@ void ConfigurationMenu::set_values(bool draw)
     menu_items_[MIP_DELAY_SETTLE].set_value(format_value(timings.delay_settle*0.001));
     // The frequency that is really used, as it is limited by the clock of the Pico
     const uint32_t clock_hz = EventPlayer::clock_hz();
-    menu_items_[MIP_SPI_CLOCK].set_value(format_value(
-        clock_hz*1e-6/SerialTiming(timings.spi_clock_khz, clock_hz).period()));
+    menu_items_[MIP_SPI_CLOCK].set_value(format_frequency(
+        double(clock_hz)/SerialTiming(timings.spi_clock_khz, clock_hz).period()));
     if(draw) {
         for(int item = MIP_BOARD_VERSION; item <= MIP_SPI_CLOCK; ++item) {
             draw_item_value(item);
@@ -118,10 +130,12 @@ bool ConfigurationMenu::process_key_press(int key, int key_count, int& return_co
         change_time(timings.delay_settle, MIN_TIME, MIP_DELAY_SETTLE);
         break;
     case 'k': {
-        float frequency = timings.spi_clock_khz*0.001f;
-        if(InplaceInputMenu::input_value_in_range(frequency, MIN_SPI_CLOCK, MAX_SPI_CLOCK,
-                this, MIP_SPI_CLOCK, 8)) {
-            timings.spi_clock_khz = std::lround(frequency*1000);
+        // Any frequency is accepted, and limited to the range that is possible
+        float frequency = 0;
+        if(InplaceInputMenu::input_frequency_in_range(frequency, 0, 1e30f, this,
+                MIP_SPI_CLOCK, 10)) {
+            timings.spi_clock_khz = std::lround(std::clamp(frequency*1e-3f,
+                float(MIN_SPI_CLOCK), float(MAX_SPI_CLOCK)));
         }
         break;
     }
@@ -187,8 +201,7 @@ bool ConfigurationMenu::set_saved_state(const std::vector<int32_t>& state)
                 return false;
             }
         }
-        if(state.size() == 8 and (state[7] < std::lround(1000*MIN_SPI_CLOCK)
-                or state[7] > std::lround(1000*MAX_SPI_CLOCK))) {
+        if(state.size() == 8 and (state[7] < MIN_SPI_CLOCK or state[7] > MAX_SPI_CLOCK)) {
             return false;
         }
         board::EventTimings timings;

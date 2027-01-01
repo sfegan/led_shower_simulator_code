@@ -178,7 +178,7 @@ in that direction.
 | `x` | Time to disconnect a pixel, before the trigger or a change in voltage |
 | `t` | Duration of the trigger |
 | `l` | Time for the DS1124 delay lines to settle after a change |
-| `k` | SPI clock frequency for programming the delay lines, 0.3 to 10 MHz, which is the maximum of the DS1124. The default is 5 MHz. The value shown is the nearest possible that is not faster, at most 8.8 MHz |
+| `k` | SPI clock frequency for programming the delay lines, for example `5M`, the default, or `500k`. It is limited to between 300 kHz and 8.8 MHz (the maximum of the DS1124 is 10 MHz, but that is not possible with the clock of the Pico). The value shown is that really used, the nearest possible that is not faster |
 | `f` | Restore the default reference voltage, times and SPI clock |
 | `P` | Open the [pixel calibration coefficients](#pixel-calibration-coefficients) menu, which are saved separately |
 | Ctrl-w | Save the settings of this menu to flash |
