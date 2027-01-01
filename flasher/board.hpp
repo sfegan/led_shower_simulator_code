@@ -80,7 +80,7 @@ bool is_pixel_fitted(int row, int col);
 // pick a random element from this list.
 const std::vector<Pixel>& fitted_pixels();
 
-// ---- Durations of the parts of pulsed events, in ns ----
+// ---- Durations of the parts of pulsed events, in ns, and clock frequency ----
 
 // Defaults are cautious. Those marked * are estimates, to be checked on the board.
 struct EventTimings {
@@ -89,6 +89,7 @@ struct EventTimings {
     uint32_t disconnect   = 600;    // * Drivers turn off in 0.3 to 0.5us
     uint32_t trigger      = 100;    // * DS1124 needs 40ns, pixel discharges in about 50ns
     uint32_t delay_settle = 50000;  // DS1124 maximum after a change in delay
+    uint32_t spi_clock_khz = 5000;  // DS1124 maximum is 10MHz
 };
 
 const EventTimings& event_timings();

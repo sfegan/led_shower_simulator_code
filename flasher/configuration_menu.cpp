@@ -4,6 +4,8 @@
 #include "board.hpp"
 #include "build_date.hpp"
 #include "configuration_menu.hpp"
+#include "event_player.hpp"
+#include "event_sequence.hpp"
 #include "input_menu.hpp"
 #include "save_popup.hpp"
 
@@ -17,6 +19,10 @@ namespace {
     constexpr float MIN_TIME         = 0.1f;
     constexpr float MIN_TRIGGER_TIME = 0.05f;  // DS1124 needs at least 40ns
     constexpr float MAX_TIME         = 1000.0f;
+
+    // Limits of SPI clock frequency, in MHz. The maximum is that of the DS1124.
+    constexpr float MIN_SPI_CLOCK = 0.3f;
+    constexpr float MAX_SPI_CLOCK = 10.0f;
 
     std::string format_value(double value)
     {
@@ -43,11 +49,12 @@ std::vector<SimpleItemValueMenu::MenuItem> ConfigurationMenu::make_menu_items()
     menu_items.at(MIP_DISCONNECT)    = {"x       : Time to disconnect pixel (us)", 8, ""};
     menu_items.at(MIP_TRIGGER)       = {"t       : Duration of trigger (us)", 8, ""};
     menu_items.at(MIP_DELAY_SETTLE)  = {"l       : Time for delay lines to settle (us)", 8, ""};
-    menu_items.at(MIP_DEFAULTS)      = {"f       : Restore default reference and times", 0, ""};
+    menu_items.at(MIP_SPI_CLOCK)     = {"k       : SPI clock frequency of delay lines (MHz)", 8, ""};
+    menu_items.at(MIP_DEFAULTS)      = {"f       : Restore default reference, times and clock", 0, ""};
     menu_items.at(MIP_CALIBRATION)   = {"P       : Pixel calibration coefficients menu", 0, ""};
     menu_items.at(MIP_SAVE)          = {"Ctrl-w  : Save settings of this menu to flash", 0, ""};
     menu_items.at(MIP_EXIT)          = {"q       : Exit menu", 0, ""};
-    menu_items.at(MIP_NOTE)          = {"Times are for pulsed mode only", 0, ""};
+    menu_items.at(MIP_NOTE)          = {"Times and clock are for pulsed mode only", 0, ""};
     return menu_items;
 }
 
@@ -62,8 +69,12 @@ void ConfigurationMenu::set_values(bool draw)
     menu_items_[MIP_DISCONNECT].set_value(format_value(timings.disconnect*0.001));
     menu_items_[MIP_TRIGGER].set_value(format_value(timings.trigger*0.001));
     menu_items_[MIP_DELAY_SETTLE].set_value(format_value(timings.delay_settle*0.001));
+    // The frequency that is really used, as it is limited by the clock of the Pico
+    const uint32_t clock_hz = EventPlayer::clock_hz();
+    menu_items_[MIP_SPI_CLOCK].set_value(format_value(
+        clock_hz*1e-6/SerialTiming(timings.spi_clock_khz, clock_hz).period()));
     if(draw) {
-        for(int item = MIP_BOARD_VERSION; item <= MIP_DELAY_SETTLE; ++item) {
+        for(int item = MIP_BOARD_VERSION; item <= MIP_SPI_CLOCK; ++item) {
             draw_item_value(item);
         }
     }
@@ -106,6 +117,14 @@ bool ConfigurationMenu::process_key_press(int key, int key_count, int& return_co
     case 'l':
         change_time(timings.delay_settle, MIN_TIME, MIP_DELAY_SETTLE);
         break;
+    case 'k': {
+        float frequency = timings.spi_clock_khz*0.001f;
+        if(InplaceInputMenu::input_value_in_range(frequency, MIN_SPI_CLOCK, MAX_SPI_CLOCK,
+                this, MIP_SPI_CLOCK, 8)) {
+            timings.spi_clock_khz = std::lround(frequency*1000);
+        }
+        break;
+    }
     case 'f':
         timings = board::EventTimings();
         reference = board::DEFAULT_DAC_REFERENCE;
@@ -143,22 +162,23 @@ bool ConfigurationMenu::process_timer(bool controller_is_connected, int& return_
 
 std::vector<int32_t> ConfigurationMenu::get_saved_state()
 {
-    // Reference is in mV, and times are in ns
+    // Reference is in mV, and times are in ns, and SPI clock is in kHz
     const auto& timings = board::event_timings();
     return { int32_t(board::version()), int32_t(std::lround(board::dac_reference()*1000)),
         int32_t(timings.dac_settle), int32_t(timings.charge), int32_t(timings.disconnect),
-        int32_t(timings.trigger), int32_t(timings.delay_settle) };
+        int32_t(timings.trigger), int32_t(timings.delay_settle),
+        int32_t(timings.spi_clock_khz) };
 }
 
 bool ConfigurationMenu::set_saved_state(const std::vector<int32_t>& state)
 {
-    // At first only the version was saved
-    if((state.size() != 1 and state.size() != 7)
+    // At first only the version was saved, and then all but the SPI clock
+    if((state.size() != 1 and state.size() != 7 and state.size() != 8)
         or (state[0] != int32_t(board::Version::FULL_256)
             and state[0] != int32_t(board::Version::PROTOTYPE_64))) {
         return false;
     }
-    if(state.size() == 7) {
+    if(state.size() >= 7) {
         if(state[1] < 1000*MIN_REFERENCE or state[1] > 1000*MAX_REFERENCE) {
             return false;
         }
@@ -167,12 +187,19 @@ bool ConfigurationMenu::set_saved_state(const std::vector<int32_t>& state)
                 return false;
             }
         }
+        if(state.size() == 8 and (state[7] < std::lround(1000*MIN_SPI_CLOCK)
+                or state[7] > std::lround(1000*MAX_SPI_CLOCK))) {
+            return false;
+        }
         board::EventTimings timings;
         timings.dac_settle = state[2];
         timings.charge = state[3];
         timings.disconnect = state[4];
         timings.trigger = state[5];
         timings.delay_settle = state[6];
+        if(state.size() == 8) {
+            timings.spi_clock_khz = state[7];
+        }
         board::set_event_timings(timings);
         board::set_dac_reference(state[1]*0.001f);
     }

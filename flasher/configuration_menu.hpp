@@ -28,6 +28,7 @@ private:
         MIP_DISCONNECT,
         MIP_TRIGGER,
         MIP_DELAY_SETTLE,
+        MIP_SPI_CLOCK,
         MIP_DEFAULTS,
         MIP_CALIBRATION,
         MIP_SAVE,

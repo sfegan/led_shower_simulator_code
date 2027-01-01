@@ -12,8 +12,11 @@ namespace {
     // DAC: setup and hold of up to 50ns, twice in each write
     constexpr uint32_t DAC_STEP_NS     = 100;
 
-    // DS1124: 50ns minimum for clock and enable, 10MHz maximum clock frequency
-    constexpr uint32_t SERIAL_STEP_NS  = 64;
+    // DS1124: limits for clock pulses, high or low, and for setup of data. The data need
+    // not be held after the clock rises, but here it does not change until after it falls.
+    constexpr uint32_t SERIAL_PULSE_NS  = 50;
+    constexpr uint32_t SERIAL_SETUP_NS  = 30;
+    constexpr uint32_t SERIAL_ENABLE_NS = 64;   // Decoders, and 50ns minimum for enable
 
     constexpr uint32_t ADDRESS_NS      = 100;   // Decoders and level shifters
     constexpr uint32_t RECOVER_NS      = 100;   // End of trigger to leave the DS1124
@@ -33,12 +36,32 @@ namespace {
     constexpr unsigned OTHER_STEPS  = 2 + 16; // Trigger, and wait of up to 16 x 2^32
 }
 
+SerialTiming::SerialTiming(uint32_t spi_clock_khz, uint32_t clock_hz)
+{
+    const uint32_t min_pulse = std::max(ns_to_cycles(SERIAL_PULSE_NS, clock_hz), STEP_OVERHEAD);
+    const uint32_t min_setup = std::max(ns_to_cycles(SERIAL_SETUP_NS, clock_hz), STEP_OVERHEAD);
+    const uint32_t min_low = std::max(min_pulse, min_setup + STEP_OVERHEAD);
+    const uint32_t spi_hz = std::max(spi_clock_khz, uint32_t(1))*1000;
+    const uint32_t cycles = std::max((clock_hz + spi_hz - 1)/spi_hz, min_pulse + min_low);
+
+    // Three equal steps, unless the clock is too fast for this
+    high = std::max(cycles/3, min_pulse);
+    setup = std::max((cycles - high + 1)/2, min_setup);
+    hold = cycles - high - setup;
+    enable = std::max(high, ns_to_cycles(SERIAL_ENABLE_NS, clock_hz));
+}
+
+uint32_t SerialTiming::total() const
+{
+    return 4*enable + 8*period();
+}
+
 EventSequenceBuilder::EventSequenceBuilder(uint32_t clock_hz,
         const board::EventTimings& timings):
     clock_hz_(clock_hz),
     dac_step_(cycles(DAC_STEP_NS)),
     dac_settle_(cycles(timings.dac_settle)),
-    serial_step_(cycles(SERIAL_STEP_NS)),
+    serial_(timings.spi_clock_khz, clock_hz),
     delay_settle_(cycles(timings.delay_settle)),
     address_(cycles(ADDRESS_NS)),
     charge_(cycles(timings.charge)),
@@ -68,7 +91,7 @@ size_t EventSequenceBuilder::max_words(unsigned num_flashes)
 uint64_t EventSequenceBuilder::min_interval(const EventCost& cost) const
 {
     uint64_t dac = cost.dac_before ? DAC_STEPS*dac_step_ : 0;
-    uint64_t serial = cost.num_delays*uint64_t(SERIAL_STEPS*serial_step_);
+    uint64_t serial = cost.num_delays*uint64_t(serial_.total());
     uint64_t settle = STEP_OVERHEAD;
     if(cost.num_delays > 0) {
         settle = std::max(settle, uint64_t(delay_settle_));
@@ -98,22 +121,22 @@ void EventSequenceBuilder::write_dac(uint32_t pins, int value)
 }
 
 static uint32_t* write_delay_program(uint32_t* next_word, const PixelFlash& flash,
-    uint32_t step_cycles)
+    const SerialTiming& timing)
 {
     // The address must only change while the clock and enable are low. The data is
     // stable around both edges of the clock.
     uint32_t address = address_pins(flash);
     uint32_t enabled = address | pin(SPI_COL_EN_PIN);
-    next_word = write_step(next_word, address, step_cycles);
-    next_word = write_step(next_word, enabled, step_cycles);
+    next_word = write_step(next_word, address, timing.enable);
+    next_word = write_step(next_word, enabled, timing.enable);
     for(int ibit=7; ibit>=0; --ibit) {
         uint32_t data = ((flash.delay >> ibit) & 1) ? pin(SPI_DOUT_PIN) : 0;
-        next_word = write_step(next_word, enabled | data, step_cycles);
-        next_word = write_step(next_word, enabled | data | pin(SPI_CLK_PIN), step_cycles);
-        next_word = write_step(next_word, enabled | data, step_cycles);
+        next_word = write_step(next_word, enabled | data, timing.setup);
+        next_word = write_step(next_word, enabled | data | pin(SPI_CLK_PIN), timing.high);
+        next_word = write_step(next_word, enabled | data, timing.hold);
     }
-    next_word = write_step(next_word, enabled, step_cycles);
-    next_word = write_step(next_word, address, step_cycles);
+    next_word = write_step(next_word, enabled, timing.enable);
+    next_word = write_step(next_word, address, timing.enable);
     return next_word;
 }
 
@@ -121,13 +144,14 @@ uint32_t* write_delay_program(uint32_t* next_word, int row, int col, int delay,
     uint32_t clock_hz)
 {
     const PixelFlash flash = { uint8_t(row), uint8_t(col), 0, uint8_t(delay) };
-    return write_delay_program(next_word, flash, ns_to_cycles(SERIAL_STEP_NS, clock_hz));
+    return write_delay_program(next_word, flash,
+        SerialTiming(board::event_timings().spi_clock_khz, clock_hz));
 }
 
 void EventSequenceBuilder::program_delay(const PixelFlash& flash)
 {
-    next_word_ = write_delay_program(next_word_, flash, serial_step_);
-    elapsed_ += SERIAL_STEPS*serial_step_;
+    next_word_ = write_delay_program(next_word_, flash, serial_);
+    elapsed_ += serial_.total();
     delays_[16*flash.row + flash.col] = flash.delay;
 }
 

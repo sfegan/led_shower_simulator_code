@@ -16,6 +16,19 @@ struct EventCost {
     unsigned num_delays = 0;     // Number of delay lines to be programmed
 };
 
+// Durations of the steps that program a delay line, in clock cycles. The frequency is that
+// requested, or the nearest possible below it.
+struct SerialTiming {
+    SerialTiming(uint32_t spi_clock_khz, uint32_t clock_hz);
+    uint32_t period() const { return setup + high + hold; }
+    uint32_t total() const;     // To program one delay line
+
+    uint32_t setup;     // Data is set, and clock is low
+    uint32_t high;      // Clock is high
+    uint32_t hold;      // Clock is low again, before the data changes
+    uint32_t enable;    // Each step that changes the address or enable
+};
+
 // Write the steps that program the delay line of one pixel, returning the position after
 // them. All lines other than the address are low at the end. The delay line then needs
 // time to settle, see EventTimings::delay_settle.
@@ -59,7 +72,7 @@ private:
     // Durations in clock cycles
     uint32_t dac_step_;
     uint32_t dac_settle_;
-    uint32_t serial_step_;
+    SerialTiming serial_;
     uint32_t delay_settle_;
     uint32_t address_;
     uint32_t charge_;

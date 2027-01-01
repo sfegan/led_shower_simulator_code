@@ -178,11 +178,13 @@ in that direction.
 | `x` | Time to disconnect a pixel, before the trigger or a change in voltage |
 | `t` | Duration of the trigger |
 | `l` | Time for the DS1124 delay lines to settle after a change |
-| `f` | Restore the default reference voltage and times |
+| `k` | SPI clock frequency for programming the delay lines, 0.3 to 10 MHz, which is the maximum of the DS1124. The default is 5 MHz. The value shown is the nearest possible that is not faster, at most 8.8 MHz |
+| `f` | Restore the default reference voltage, times and SPI clock |
 | `P` | Open the [pixel calibration coefficients](#pixel-calibration-coefficients) menu, which are saved separately |
 | Ctrl-w | Save the settings of this menu to flash |
 
-The times are in microseconds, and are used only in pulsed mode. The defaults are
+The times are in microseconds. They and the SPI clock are used only in pulsed mode: setting all
+delay lines together at the start, and the SPI test menu, always use about 0.3 MHz. The defaults are
 cautious, and set the maximum event rate. Reducing them too far does not damage
 anything, but intensities or delays will be wrong.
 
